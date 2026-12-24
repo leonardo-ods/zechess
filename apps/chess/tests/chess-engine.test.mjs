@@ -221,3 +221,31 @@ test(`Static PIECE_IMAGE_BY_OFFSET table maps all 12 pieces to existing native p
     assert.ok(fs.existsSync(path.join(APP_ROOT, 'assets', target.dir, 'icon.png')))
   }
 })
+
+test('generatePseudoCaptures matches captures, en passant, and Q/N promotions from generatePseudoMoves', () => {
+  const fens = [
+    'r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1',
+    'rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8',
+    '7k/8/8/K2pP2r/8/8/8/8 w - d6 0 1',
+    '3rk3/4P3/8/8/8/8/8/4K3 w - - 0 1',
+  ]
+  const full = new Int32Array(256)
+  const caps = new Int32Array(256)
+  for (const fen of fens) {
+    const e = new ChessEngine(fen)
+    const fc = e.generatePseudoMoves(full)
+    const cc = e.generatePseudoCaptures(caps)
+    const expected = new Set()
+    for (let i = 0; i < fc; i++) {
+      const m = full[i]
+      const flags = (m >> 15) & 7
+      const promo = (m >> 12) & 7
+      if (((flags & 1) !== 0 && (promo === 0 || promo === 5 || promo === 2)) || promo === 5 || promo === 2) {
+        expected.add(moveToUci(m))
+      }
+    }
+    const actual = new Set()
+    for (let i = 0; i < cc; i++) actual.add(moveToUci(caps[i]))
+    assert.deepEqual([...actual].sort(), [...expected].sort(), `capture gen mismatch for ${fen}`)
+  }
+})

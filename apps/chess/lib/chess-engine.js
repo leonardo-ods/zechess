@@ -611,6 +611,132 @@ export class ChessEngine {
   }
 
   /**
+   * Generates pseudo-legal captures (including en passant) and pawn promotions
+   * into `outBuf` (Int32Array). Skips quiet moves and castling for fast quiescence
+   * search. Returns move count.
+   */
+  generatePseudoCaptures(outBuf) {
+    const board = this.board
+    const side = this.turn
+    const isWhite = side === WHITE
+    const pawnDir = isWhite ? -1 : 1
+    const promoRow = isWhite ? 0 : 7
+    const epRow = isWhite ? 2 : 5
+    const epSq = this.epSquare
+    let count = 0
+
+    for (let sq = 0; sq < 64; sq++) {
+      const p = board[sq]
+      if (p === EMPTY || (isWhite ? p < 0 : p > 0)) continue
+
+      const type = p > 0 ? p : -p
+      const row = sq >> 3
+      const col = sq & 7
+
+      if (type === PAWN) {
+        const r1 = row + pawnDir
+        if (r1 < 0 || r1 > 7) continue
+
+        // Quiet promotion push
+        if (r1 === promoRow) {
+          const to1 = (r1 << 3) | col
+          if (board[to1] === EMPTY) {
+            outBuf[count++] = packMove(sq, to1, QUEEN, FLAG_NORMAL)
+            outBuf[count++] = packMove(sq, to1, KNIGHT, FLAG_NORMAL)
+          }
+        }
+
+        // Diagonal captures & capture-promotions & en passant
+        for (let dc = -1; dc <= 1; dc += 2) {
+          const nc = col + dc
+          if (nc < 0 || nc > 7) continue
+          const capTo = (r1 << 3) | nc
+          const target = board[capTo]
+          if (target !== EMPTY && (isWhite ? target < 0 : target > 0)) {
+            if (r1 === promoRow) {
+              outBuf[count++] = packMove(sq, capTo, QUEEN, FLAG_CAPTURE)
+              outBuf[count++] = packMove(sq, capTo, KNIGHT, FLAG_CAPTURE)
+            } else {
+              outBuf[count++] = packMove(sq, capTo, 0, FLAG_CAPTURE)
+            }
+          } else if (
+            capTo === epSq &&
+            r1 === epRow &&
+            board[(row << 3) | nc] === -PAWN * side
+          ) {
+            outBuf[count++] = packMove(sq, capTo, 0, FLAG_CAPTURE | FLAG_EP)
+          }
+        }
+      } else if (type === KNIGHT) {
+        for (let i = 0; i < 8; i++) {
+          const nr = row + KNIGHT_DR[i]
+          const nc = col + KNIGHT_DC[i]
+          if (nr < 0 || nr > 7 || nc < 0 || nc > 7) continue
+          const to = (nr << 3) | nc
+          const target = board[to]
+          if (target !== EMPTY && (isWhite ? target < 0 : target > 0)) {
+            outBuf[count++] = packMove(sq, to, 0, FLAG_CAPTURE)
+          }
+        }
+      } else if (type === KING) {
+        for (let i = 0; i < 8; i++) {
+          const nr = row + KING_DR[i]
+          const nc = col + KING_DC[i]
+          if (nr < 0 || nr > 7 || nc < 0 || nc > 7) continue
+          const to = (nr << 3) | nc
+          const target = board[to]
+          if (target !== EMPTY && (isWhite ? target < 0 : target > 0)) {
+            outBuf[count++] = packMove(sq, to, 0, FLAG_CAPTURE)
+          }
+        }
+      } else {
+        if (type === BISHOP || type === QUEEN) {
+          for (let d = 0; d < 4; d++) {
+            const dr = BISHOP_DR[d]
+            const dc = BISHOP_DC[d]
+            let nr = row + dr
+            let nc = col + dc
+            while (nr >= 0 && nr <= 7 && nc >= 0 && nc <= 7) {
+              const to = (nr << 3) | nc
+              const target = board[to]
+              if (target !== EMPTY) {
+                if (isWhite ? target < 0 : target > 0) {
+                  outBuf[count++] = packMove(sq, to, 0, FLAG_CAPTURE)
+                }
+                break
+              }
+              nr += dr
+              nc += dc
+            }
+          }
+        }
+        if (type === ROOK || type === QUEEN) {
+          for (let d = 0; d < 4; d++) {
+            const dr = ROOK_DR[d]
+            const dc = ROOK_DC[d]
+            let nr = row + dr
+            let nc = col + dc
+            while (nr >= 0 && nr <= 7 && nc >= 0 && nc <= 7) {
+              const to = (nr << 3) | nc
+              const target = board[to]
+              if (target !== EMPTY) {
+                if (isWhite ? target < 0 : target > 0) {
+                  outBuf[count++] = packMove(sq, to, 0, FLAG_CAPTURE)
+                }
+                break
+              }
+              nr += dr
+              nc += dc
+            }
+          }
+        }
+      }
+    }
+
+    return count
+  }
+
+  /**
    * Applies a packed move and pushes undo state onto the fixed undo stack.
    * Zero allocations.
    */

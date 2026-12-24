@@ -31,10 +31,15 @@ import { hashPositionKey } from './game-session.js'
 import { lookupBookMove } from './opening-book.js'
 
 export const BOT_LEVEL_CONFIG = {
-  easy: { maxDepth: 1, timeBudgetMs: 150, qDepth: 0, noiseCp: 160, bookChance: 0.4 },
-  medium: { maxDepth: 2, timeBudgetMs: 600, qDepth: 4, noiseCp: 22, bookChance: 0.9 },
-  hard: { maxDepth: 6, timeBudgetMs: 2200, qDepth: 6, noiseCp: 0, bookChance: 1.0 },
+  easy: { maxDepth: 1, timeBudgetMs: 400, qDepth: 1, noiseCp: 140, bookChance: 0.4 },
+  medium: { maxDepth: 3, timeBudgetMs: 1200, qDepth: 4, noiseCp: 20, bookChance: 0.85 },
+  hard: { maxDepth: 6, timeBudgetMs: 3000, qDepth: 6, noiseCp: 0, bookChance: 1.0 },
 }
+
+const MAX_CHECK_EXTENSIONS = 2
+const DEPTH1_SAFETY_MAX_NODES = 4000
+const DELTA_MARGIN_CP = 200
+const HISTORY_CAP = 100000
 
 const MATE_SCORE = 30000
 const MATE_THRESHOLD = 28000
@@ -302,8 +307,10 @@ export class BotEngine {
     }
 
     this._killers = new Int32Array(MAX_SEARCH_PLY * 2)
+    this._history = new Int32Array(12 * 64)
     this._pathHi = new Uint32Array(MAX_SEARCH_PLY + 4)
     this._pathLo = new Uint32Array(MAX_SEARCH_PLY + 4)
+    this._lastInsufficient = false
 
     // Lazy Transposition Table (~64 KB total), freed on destroy()
     this._ttKeyHi = null
@@ -314,6 +321,7 @@ export class BotEngine {
 
     // Active search state
     this._nodes = 0
+    this._completedDepth = 0
     this._deadline = 0
     this._maxNodes = 0x7fffffff
     this._aborted = false
@@ -374,11 +382,69 @@ export class BotEngine {
     if (move) this._ttMove[idx] = move
   }
 
+  /**
+   * Single-pass PeSTO evaluation + insufficient-material check.
+   * Sets `this._lastInsufficient` without a separate 64-square scan.
+   */
+  _evalAndCheck(engine) {
+    const board = engine.board
+    let mg = 0
+    let eg = 0
+    let phase = 0
+    let knights = 0
+    let bishops = 0
+    let bishopColorMask = 0
+    let hasHeavyOrPawn = false
+
+    for (let sq = 0; sq < 64; sq++) {
+      const p = board[sq]
+      if (p === EMPTY) continue
+      if (p > 0) {
+        mg += MG_VALUE[p] + MG_PST[p][sq]
+        eg += EG_VALUE[p] + EG_PST[p][sq]
+        phase += PHASE_INC[p]
+        if (p === PAWN || p === ROOK || p === QUEEN) {
+          hasHeavyOrPawn = true
+        } else if (p === KNIGHT) {
+          knights++
+        } else if (p === BISHOP) {
+          bishops++
+          bishopColorMask |= 1 << (((sq >> 3) + (sq & 7)) & 1)
+        }
+      } else {
+        const t = -p
+        const msq = sq ^ 56
+        mg -= MG_VALUE[t] + MG_PST[t][msq]
+        eg -= EG_VALUE[t] + EG_PST[t][msq]
+        phase += PHASE_INC[t]
+        if (t === PAWN || t === ROOK || t === QUEEN) {
+          hasHeavyOrPawn = true
+        } else if (t === KNIGHT) {
+          knights++
+        } else if (t === BISHOP) {
+          bishops++
+          bishopColorMask |= 1 << (((sq >> 3) + (sq & 7)) & 1)
+        }
+      }
+    }
+
+    if (hasHeavyOrPawn || knights + bishops > 1 && (knights > 0 || bishopColorMask === 3)) {
+      this._lastInsufficient = false
+    } else {
+      this._lastInsufficient = true
+    }
+
+    if (phase > 24) phase = 24
+    const score = ((mg * phase + eg * (24 - phase)) / 24) | 0
+    return engine.turn === WHITE ? score : -score
+  }
+
   _scoreMoves(engine, moves, count, scores, ttMove, ply) {
     const board = engine.board
     const kBase = ply * 2
     const k0 = ply < MAX_SEARCH_PLY ? this._killers[kBase] : 0
     const k1 = ply < MAX_SEARCH_PLY ? this._killers[kBase + 1] : 0
+    const history = this._history
 
     for (let i = 0; i < count; i++) {
       const m = moves[i]
@@ -400,7 +466,10 @@ export class BotEngine {
       }
       if (m === k0 && k0 !== 0) scores[i] = 400000
       else if (m === k1 && k1 !== 0) scores[i] = 390000
-      else scores[i] = 0
+      else {
+        const moving = board[moveFrom(m)]
+        scores[i] = moving !== EMPTY ? history[(pieceZobristIndex(moving) << 6) | moveTo(m)] : 0
+      }
     }
   }
 
@@ -430,7 +499,14 @@ export class BotEngine {
       return true
     }
     if ((this._nodes & 255) === 0) {
-      if (this._nodes >= this._maxNodes || Date.now() >= this._deadline) {
+      if (this._nodes >= this._maxNodes) {
+        this._aborted = true
+        return true
+      }
+      if (
+        (this._completedDepth >= 1 || this._nodes >= DEPTH1_SAFETY_MAX_NODES) &&
+        Date.now() >= this._deadline
+      ) {
         this._aborted = true
         return true
       }
@@ -449,35 +525,56 @@ export class BotEngine {
     this._nodes++
     if (this._checkAbort()) return 0
 
-    if (engine.isFiftyMoveDraw() || engine.isInsufficientMaterial()) return 0
+    if (engine.isFiftyMoveDraw()) return 0
 
     const inCheck = engine.isInCheck()
+    let standPat = -INF_SCORE
     if (!inCheck) {
-      const standPat = evaluatePosition(engine)
+      standPat = this._evalAndCheck(engine)
+      if (this._lastInsufficient) return 0
       if (standPat >= beta) return beta
       if (standPat > alpha) alpha = standPat
       if (qLeft <= 0 || ply >= MAX_SEARCH_PLY - 1) return standPat
     } else if (ply >= MAX_SEARCH_PLY - 1) {
-      return evaluatePosition(engine)
+      const sc = this._evalAndCheck(engine)
+      return this._lastInsufficient ? 0 : sc
     }
 
     const moves = this._moveBufs[ply]
-    const pseudo = this._pseudoBufs[ply]
     const scores = this._scoreBufs[ply]
-    const count = engine.generateLegalMoves(moves, pseudo)
+    // Capture-only pseudo-legal generation avoids validating 30+ quiet moves
+    const count = inCheck
+      ? engine.generatePseudoMoves(moves)
+      : engine.generatePseudoCaptures(moves)
 
     if (count === 0) {
-      return inCheck ? -MATE_SCORE + ply : 0
+      return inCheck ? -MATE_SCORE + ply : alpha
     }
 
     this._scoreMoves(engine, moves, count, scores, 0, ply)
+    const mover = engine.turn
+    const board = engine.board
+    let legalCount = 0
 
     for (let i = 0; i < count; i++) {
       const m = this._pickNextMove(moves, scores, count, i)
-      const isTactical = (moveFlags(m) & FLAG_CAPTURE) !== 0 || movePromo(m) !== 0
-      if (!inCheck && !isTactical) continue
+
+      // Delta pruning for non-promotion captures when not in check
+      if (!inCheck && movePromo(m) === 0) {
+        const flags = moveFlags(m)
+        const victim = (flags & FLAG_EP) !== 0 ? PAWN : Math.abs(board[moveTo(m)])
+        if (standPat + MVV_VAL[victim] + DELTA_MARGIN_CP < alpha) {
+          continue
+        }
+      }
 
       engine.makeMove(m)
+      if (engine.isKingInCheck(mover)) {
+        engine.unmakeMove()
+        continue
+      }
+      legalCount++
+
       const score = -this._qsearch(engine, -beta, -alpha, ply + 1, qLeft - 1)
       engine.unmakeMove()
 
@@ -486,14 +583,18 @@ export class BotEngine {
       if (score > alpha) alpha = score
     }
 
+    if (inCheck && legalCount === 0) {
+      return -MATE_SCORE + ply
+    }
+
     return alpha
   }
 
-  _search(engine, depth, alpha, beta, ply) {
+  _search(engine, depth, alpha, beta, ply, extLeft) {
     this._nodes++
     if (this._checkAbort()) return 0
 
-    if (engine.isFiftyMoveDraw() || engine.isInsufficientMaterial()) {
+    if (engine.isFiftyMoveDraw()) {
       return 0
     }
 
@@ -505,43 +606,54 @@ export class BotEngine {
       if (engine.halfmove >= 2 && this._isInTreeRepetition(hi, lo, ply)) {
         return 0
       }
-      if (this._repHashes && engine.halfmove >= 2) {
+      // Check game repetition history only near the root to avoid per-node toFen() allocs
+      if (this._repHashes && ply <= 2 && engine.halfmove >= 2) {
         if (this._repHashes.has(hashPositionKey(engine.getPositionKey()))) {
           return 0
         }
       }
     }
 
+    const inCheck = engine.isInCheck()
+    let effectiveDepth = depth
+    if (inCheck && depth === 0 && extLeft > 0) {
+      effectiveDepth = 1
+      extLeft--
+    }
+
     const origAlpha = alpha
-    const tt = this._probeTT(hi, lo, depth, alpha, beta, ply)
+    const tt = this._probeTT(hi, lo, effectiveDepth, alpha, beta, ply)
     if (ply > 0 && tt.hit) {
       return tt.score
     }
 
-    const inCheck = engine.isInCheck()
-    const effectiveDepth = inCheck && depth === 0 ? 1 : depth
     if (effectiveDepth <= 0 || ply >= MAX_SEARCH_PLY - 1) {
       return this._qsearch(engine, alpha, beta, ply, this._qDepth)
     }
 
     const moves = this._moveBufs[ply]
-    const pseudo = this._pseudoBufs[ply]
     const scores = this._scoreBufs[ply]
-    const count = engine.generateLegalMoves(moves, pseudo)
-
-    if (count === 0) {
-      return inCheck ? -MATE_SCORE + ply : 0
-    }
+    const count = engine.generatePseudoMoves(moves)
 
     this._scoreMoves(engine, moves, count, scores, tt.move, ply)
 
-    let bestMove = moves[0]
+    const mover = engine.turn
+    const board = engine.board
+    let bestMove = 0
     let bestScore = -INF_SCORE
+    let legalCount = 0
 
     for (let i = 0; i < count; i++) {
       const m = this._pickNextMove(moves, scores, count, i)
+      const movingPiece = board[moveFrom(m)]
       engine.makeMove(m)
-      const score = -this._search(engine, effectiveDepth - 1, -beta, -alpha, ply + 1)
+      if (engine.isKingInCheck(mover)) {
+        engine.unmakeMove()
+        continue
+      }
+      legalCount++
+
+      const score = -this._search(engine, effectiveDepth - 1, -beta, -alpha, ply + 1, extLeft)
       engine.unmakeMove()
 
       if (this._aborted) return 0
@@ -561,9 +673,18 @@ export class BotEngine {
             this._killers[kb + 1] = this._killers[kb]
             this._killers[kb] = m
           }
+          if (movingPiece !== EMPTY) {
+            const hIdx = (pieceZobristIndex(movingPiece) << 6) | moveTo(m)
+            const nextH = this._history[hIdx] + effectiveDepth * effectiveDepth
+            this._history[hIdx] = nextH > HISTORY_CAP ? HISTORY_CAP : nextH
+          }
         }
         break
       }
+    }
+
+    if (legalCount === 0) {
+      return inCheck ? -MATE_SCORE + ply : 0
     }
 
     let flag = TT_FLAG_EXACT
@@ -604,8 +725,10 @@ export class BotEngine {
     this._ensureTT()
     this._clearTT()
     this._killers.fill(0)
+    this._history.fill(0)
 
     this._nodes = 0
+    this._completedDepth = 0
     this._aborted = false
     this._cancelled = false
     this._qDepth = cfg.qDepth
@@ -694,13 +817,14 @@ export class BotEngine {
       let alpha = -INF_SCORE
       let bestMove = rootMoves[0]
       let bestScore = -INF_SCORE
+      let hasIterBest = false
       let completed = true
 
       for (let i = 0; i < count; i++) {
         const m = rootMoves[i]
         engine.makeMove(m)
         const beta = useFullWindow ? INF_SCORE : -alpha
-        const score = -this._search(engine, depth - 1, -INF_SCORE, beta, 1)
+        const score = -this._search(engine, depth - 1, -INF_SCORE, beta, 1, MAX_CHECK_EXTENSIONS)
         engine.unmakeMove()
 
         if (this._aborted) {
@@ -708,17 +832,26 @@ export class BotEngine {
           break
         }
         iterScores[i] = score
-        if (score > bestScore) {
+        if (!hasIterBest || score > bestScore) {
           bestScore = score
           bestMove = m
+          hasIterBest = true
         }
         if (!useFullWindow && score > alpha) alpha = score
       }
 
-      if (!completed) break
+      if (!completed) {
+        // Never discard evaluated moves at depth 1 in favor of blind rootMoves[0]
+        if (completedDepth === 0 && hasIterBest) {
+          completedMove = bestMove
+          completedDepth = 1
+        }
+        break
+      }
 
       completedMove = bestMove
       completedDepth = depth
+      this._completedDepth = depth
       for (let i = 0; i < count; i++) {
         completedMoves[i] = rootMoves[i]
         completedScores[i] = iterScores[i]
@@ -829,6 +962,7 @@ export class BotEngine {
     let alpha = -INF_SCORE
     let iterBestMove = rootMoves[0]
     let iterBestScore = -INF_SCORE
+    let hasIterBest = false
     let completedMove = rootMoves[0]
     let completedDepth = 0
     const completedMoves = new Int32Array(count)
@@ -847,15 +981,16 @@ export class BotEngine {
           const m = rootMoves[moveIdx]
           engine.makeMove(m)
           const beta = useFullWindow ? INF_SCORE : -alpha
-          const score = -this._search(engine, depth - 1, -INF_SCORE, beta, 1)
+          const score = -this._search(engine, depth - 1, -INF_SCORE, beta, 1, MAX_CHECK_EXTENSIONS)
           engine.unmakeMove()
 
           if (this._aborted) break
 
           iterScores[moveIdx] = score
-          if (score > iterBestScore) {
+          if (!hasIterBest || score > iterBestScore) {
             iterBestScore = score
             iterBestMove = m
+            hasIterBest = true
           }
           if (!useFullWindow && score > alpha) alpha = score
           moveIdx++
@@ -868,6 +1003,7 @@ export class BotEngine {
           // Completed full root iteration at `depth`
           completedMove = iterBestMove
           completedDepth = depth
+          this._completedDepth = depth
           for (let i = 0; i < count; i++) {
             completedMoves[i] = rootMoves[i]
             completedScores[i] = iterScores[i]
@@ -885,12 +1021,18 @@ export class BotEngine {
           alpha = -INF_SCORE
           iterBestMove = rootMoves[0]
           iterBestScore = -INF_SCORE
+          hasIterBest = false
 
           if (Date.now() - sliceStart >= sliceMs) {
             this._asyncTimer = setTimeout(step, 0)
             return
           }
         }
+      }
+
+      if (completedDepth === 0 && hasIterBest) {
+        completedMove = iterBestMove
+        completedDepth = 1
       }
 
       const chosenMove =
