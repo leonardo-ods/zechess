@@ -132,9 +132,11 @@ Page(
 
       const incomingLichess =
         parsed.mode === 'lichess' && parsed.game ? parsed.game : null
-      if (resumeLichessSnap || incomingLichess) {
+      const lichessGameData =
+        incomingLichess || (parsed.mode !== 'bot' ? resumeLichessSnap : null)
+      if (lichessGameData) {
         this._mode = 'lichess'
-        this._lichessGame = resumeLichessSnap || incomingLichess
+        this._lichessGame = lichessGameData
         this._isAi =
           this._lichessGame.s === 'ai' ||
           (typeof this._lichessGame.ai === 'number' && this._lichessGame.ai > 0)
@@ -184,6 +186,13 @@ Page(
     },
 
     onResume() {
+      // Clear resume snapshots if page stayed mounted while visiting Settings
+      const gd = getAppGlobalData()
+      if (gd) {
+        gd.resumeBotGame = false
+        gd.finishedBotGame = null
+        gd.resumeLichessGame = null
+      }
       // Refresh settings when returning from Settings page (language / vibration / confirmCorrMove)
       const latest = loadSettings()
       if (latest) {
@@ -1043,6 +1052,7 @@ Page(
                 radius: 11,
                 normal_color: COLORS.ACCENT_RED,
                 press_color: COLORS.HUD_CARD_PRESS,
+                color: COLORS.TEXT_PRIMARY,
                 text: t(lang, 'game.resignConfirmBtn'),
               })
               return
