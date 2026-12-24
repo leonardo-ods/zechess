@@ -109,12 +109,12 @@ test('t() resolves en/pt strings, interpolates placeholders, and falls back to e
 
   // Footer version & branding interpolation
   assert.equal(
-    t('en', 'home.footer', { version: 'v1.6' }),
-    'zELO64 v1.6 · leooliv.com.br'
+    t('en', 'home.footer', { version: 'v2.0' }),
+    'ZeChess v2.0 · leooliv.com.br'
   )
   assert.equal(
-    t('pt', 'home.footer', { version: 'v1.6' }),
-    'zELO64 v1.6 · leooliv.com.br'
+    t('pt', 'home.footer', { version: 'v2.0' }),
+    'ZeChess v2.0 · leooliv.com.br'
   )
 })
 

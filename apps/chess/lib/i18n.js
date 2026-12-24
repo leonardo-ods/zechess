@@ -12,14 +12,14 @@ export const SUPPORTED_LANGS = ['en', 'pt']
 export const TRANSLATIONS = {
   en: {
     // Home screen
-    'home.title': 'zELO64',
+    'home.title': 'ZeChess',
     'home.subtitle': 'Chess · {solved}/{total} solved',
     'home.continueBtn': 'Continue ({band} · {solved}/{count})',
     'home.settingsBtn': 'Settings',
     'home.bandsHeading': 'RATING BANDS',
     'home.bandRow': 'Rating {band} · {solved}/{count}',
     'home.bandRowDone': 'Rating {band} · {solved}/{count} OK',
-    'home.footer': 'zELO64 {version} · leooliv.com.br',
+    'home.footer': 'ZeChess {version} · leooliv.com.br',
 
     // Home Hub & Puzzles submenu
     'hub.puzzlesBtn': 'Puzzles · {solved}/{total}',
@@ -132,7 +132,7 @@ export const TRANSLATIONS = {
     'lichess.title': 'Lichess',
     'lichess.loading': 'Connecting...',
     'lichess.unlinkedTitle': 'Link Lichess',
-    'lichess.unlinkedMsg': 'Open Zepp app -> zELO64 Settings to add your token.',
+    'lichess.unlinkedMsg': 'Open Zepp app -> ZeChess Settings to add your token.',
     'lichess.offlineMsg': 'Phone disconnected.\nCheck Bluetooth and Zepp app.',
     'lichess.unauthorizedMsg': 'Invalid token.\nUpdate it in Zepp app Settings.',
     'lichess.rateLimitMsg': 'Rate limit hit.\nWait 60s and retry.',
@@ -159,14 +159,14 @@ export const TRANSLATIONS = {
 
   pt: {
     // Home screen
-    'home.title': 'zELO64',
+    'home.title': 'ZeChess',
     'home.subtitle': 'Chess · {solved}/{total} resolvidos',
     'home.continueBtn': 'Continuar ({band} · {solved}/{count})',
     'home.settingsBtn': 'Configurações',
     'home.bandsHeading': 'FAIXAS DE RATING',
     'home.bandRow': 'Rating {band} · {solved}/{count}',
     'home.bandRowDone': 'Rating {band} · {solved}/{count} OK',
-    'home.footer': 'zELO64 {version} · leooliv.com.br',
+    'home.footer': 'ZeChess {version} · leooliv.com.br',
 
     // Home Hub & Puzzles submenu
     'hub.puzzlesBtn': 'Puzzles · {solved}/{total}',
@@ -279,7 +279,7 @@ export const TRANSLATIONS = {
     'lichess.title': 'Lichess',
     'lichess.loading': 'Conectando...',
     'lichess.unlinkedTitle': 'Conectar Lichess',
-    'lichess.unlinkedMsg': 'Abra o app Zepp -> Config. do zELO64 e cole seu token.',
+    'lichess.unlinkedMsg': 'Abra o app Zepp -> Config. do ZeChess e cole seu token.',
     'lichess.offlineMsg': 'Celular desconectado.\nVerifique Bluetooth e app Zepp.',
     'lichess.unauthorizedMsg': 'Token inválido.\nAtualize nas Config. do app Zepp.',
     'lichess.rateLimitMsg': 'Limite atingido.\nAguarde 60s e tente de novo.',

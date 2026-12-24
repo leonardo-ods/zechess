@@ -15,7 +15,7 @@ test('LICHESS_TOKEN_URL requests only board:play and challenge:write scopes', ()
   assert.ok(LICHESS_TOKEN_URL.startsWith('https://lichess.org/account/oauth/token/create?'))
   assert.ok(LICHESS_TOKEN_URL.includes('scopes[]=board:play'))
   assert.ok(LICHESS_TOKEN_URL.includes('scopes[]=challenge:write'))
-  assert.ok(LICHESS_TOKEN_URL.includes('description=zELO64'))
+  assert.ok(LICHESS_TOKEN_URL.includes('description=ZeChess'))
   assert.equal(LICHESS_TOKEN_URL.includes('challenge:read'), false)
 })
 

@@ -1,6 +1,6 @@
 # Architecture
 
-Technical overview of **zELO64 - Chess** (`v1.6.1`) on Zepp OS 3.5+ (`API_LEVEL 3.6..4.2`).
+Technical overview of **ZeChess** (`v2.0.0`) on Zepp OS 3.5+ (`API_LEVEL 3.6..4.2`).
 
 ## Design goals
 

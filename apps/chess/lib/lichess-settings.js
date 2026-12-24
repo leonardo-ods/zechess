@@ -4,7 +4,7 @@
  */
 
 export const LICHESS_TOKEN_URL =
-  'https://lichess.org/account/oauth/token/create?scopes[]=board:play&scopes[]=challenge:write&description=zELO64'
+  'https://lichess.org/account/oauth/token/create?scopes[]=board:play&scopes[]=challenge:write&description=ZeChess'
 
 export const STORAGE_SETTINGS_LANG_KEY = 'settings_ui_lang'
 
@@ -53,7 +53,7 @@ export function parseConnectionStatus(raw) {
 
 export const SETTINGS_APP_TEXT = {
   en: {
-    title: 'zELO64 · Lichess (Optional)',
+    title: 'ZeChess · Lichess (Optional)',
     subtitle:
       'Link your Lichess account to play Stockfish (levels 1–8) and Correspondence (1–7 days) from your watch. Puzzles and the offline bot work without linking.',
     privacyNote: 'Your token stays only on your phone — it is never sent to the watch.',
@@ -78,7 +78,7 @@ export const SETTINGS_APP_TEXT = {
     errGeneric: 'Connection failed. Please verify your token and try again.',
   },
   pt: {
-    title: 'zELO64 · Lichess (Opcional)',
+    title: 'ZeChess · Lichess (Opcional)',
     subtitle:
       'Conecte sua conta Lichess para jogar contra o Stockfish (níveis 1–8) e Correspondência (1–7 dias) pelo relógio. Puzzles e bot offline funcionam sem conectar.',
     privacyNote: 'Seu token fica salvo apenas no celular — ele nunca é enviado ao relógio.',

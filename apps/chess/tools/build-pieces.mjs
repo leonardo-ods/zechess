@@ -6,7 +6,7 @@
  *   - assets/pieces/           (canonical 38x38 baseline)
  *   - assets/square-390/pieces/ (38x38 for 390x450 square watches)
  *   - assets/square-432/pieces/ (45x45 for 432x514 square watches)
- * and generates the 124x124 zELO64 miniapp icon (icon.png) for every target.
+ * and generates the 124x124 ZeChess miniapp icon (icon.png) for every target.
  *
  * Zero external downloads, zero third-party asset dependencies.
  *
@@ -197,7 +197,7 @@ function buildAppIconSvg() {
   <g clip-path="url(#r)">
     ${squares.join('\n    ')}
     <rect x="5" y="37" width="90" height="26" rx="13" fill="#161512"/>
-    <text x="50" y="55.8" font-family="DejaVu Sans, Arial, sans-serif" font-weight="bold" font-size="16.5" fill="#f0ece4" text-anchor="middle">zELO64</text>
+    <text x="50" y="55.5" font-family="DejaVu Sans, Arial, sans-serif" font-weight="bold" font-size="15.5" fill="#f0ece4" text-anchor="middle">ZeChess</text>
   </g>
 </svg>`
 }

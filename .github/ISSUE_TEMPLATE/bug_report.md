@@ -7,7 +7,7 @@ labels: bug
 
 ## Environment
 - **Watch model:** (e.g. Amazfit Bip 6, Bip Max, Active 2 Square)
-- **App version:** (e.g. v1.5.0)
+- **App version:** (e.g. v2.0.0)
 
 ## What happened
 A short description of the bug.
