@@ -322,21 +322,28 @@ export function computeLayout(input = {}) {
   const menuMemY = menuBtnStartY + 5 * menuBtnStep + 6
   const menuCloseY = menuMemY + 24
 
-  // Settings screen fixed geometries
-  const settingsGap = Math.max(8, Math.min(12, Math.floor((height - headerY - 310) / 5)))
-  const settingsVibLabelY = isBip6Profile ? 104 : headerY + 36
-  const settingsVibBtn = isBip6Profile
-    ? { x: 36, y: 126, w: 318, h: 52, radius: 14 }
-    : { x: hudSafeX, y: settingsVibLabelY + 22, w: hudSafeW, h: 52, radius: 14 }
-  const settingsLangLabelY = isBip6Profile
-    ? 190
-    : settingsVibBtn.y + settingsVibBtn.h + settingsGap
-  const settingsEnBtn = isBip6Profile
-    ? { x: 36, y: 212, w: 318, h: 50, radius: 14 }
-    : { x: hudSafeX, y: settingsLangLabelY + 22, w: hudSafeW, h: 50, radius: 14 }
-  const settingsPtBtn = isBip6Profile
-    ? { x: 36, y: 272, w: 318, h: 50, radius: 14 }
-    : { x: hudSafeX, y: settingsEnBtn.y + settingsEnBtn.h + 10, w: hudSafeW, h: 50, radius: 14 }
+  // Settings screen fixed geometries (3 controls: Vibration, Corr Confirm, Language + Back)
+  const settingsVibLabelY = headerY + 34
+  const settingsVibBtn = { x: hudSafeX, y: headerY + 54, w: hudSafeW, h: 46, radius: 13 }
+  const settingsCorrLabelY = headerY + 108
+  const settingsCorrBtn = { x: hudSafeX, y: headerY + 128, w: hudSafeW, h: 46, radius: 13 }
+  const settingsLangLabelY = headerY + 182
+  const settingsLangGap = 10
+  const settingsLangW = Math.floor((hudSafeW - settingsLangGap) / 2)
+  const settingsEnBtn = {
+    x: hudSafeX,
+    y: headerY + 202,
+    w: settingsLangW,
+    h: 48,
+    radius: 13,
+  }
+  const settingsPtBtn = {
+    x: hudSafeX + settingsLangW + settingsLangGap,
+    y: headerY + 202,
+    w: hudSafeW - settingsLangW - settingsLangGap,
+    h: 48,
+    radius: 13,
+  }
   const backBtnW = isBip6Profile ? 220 : Math.min(240, hudSafeW - 60)
   const settingsBackBtn = isBip6Profile
     ? { x: 85, y: 348, w: 220, h: 50, radius: 14 }
@@ -347,6 +354,118 @@ export function computeLayout(input = {}) {
         h: 50,
         radius: 14,
       }
+
+  // Correspondence move confirmation bar (symmetric inside Bottom HUD safe area)
+  const confirmBarX = isBip6Profile ? 64 : bottomHudSafeX
+  const confirmBarW = width - confirmBarX * 2
+  const confirmGap = 10
+  const confirmCancelW = Math.floor((confirmBarW - confirmGap) * 0.44)
+  const confirmCancelBtn = {
+    x: confirmBarX,
+    y: actionBtnY,
+    w: confirmCancelW,
+    h: actionBtnH,
+    radius: actionBtnRadius,
+  }
+  const confirmSendBtn = {
+    x: confirmBarX + confirmCancelW + confirmGap,
+    y: actionBtnY,
+    w: confirmBarW - confirmCancelW - confirmGap,
+    h: actionBtnH,
+    radius: actionBtnRadius,
+  }
+
+  // Lichess menu & unlinked/offline screen geometry
+  const lichessBackW = Math.min(220, cardW - 80)
+  const lichessBackX = Math.floor((width - lichessBackW) / 2)
+  const lichessMenuGap = 10
+  const lichessMenuHalfW = Math.floor((cardW - lichessMenuGap) / 2)
+  const lichessHeadingY = headerY + 118
+  const lichessRefreshW = 92
+  const lichessMenu = {
+    titleY: headerY,
+    subtitleY: headerY + 30,
+    newAiBtn: { x: cardX, y: headerY + 58, w: lichessMenuHalfW, h: 50, radius: 13 },
+    newCorrBtn: {
+      x: cardX + lichessMenuHalfW + lichessMenuGap,
+      y: headerY + 58,
+      w: cardW - lichessMenuHalfW - lichessMenuGap,
+      h: 50,
+      radius: 13,
+    },
+    headingY: lichessHeadingY,
+    headingX: cardX + 2,
+    headingW: cardW - lichessRefreshW - 10,
+    refreshBtn: {
+      x: cardX + cardW - lichessRefreshW,
+      y: lichessHeadingY,
+      w: lichessRefreshW,
+      h: 32,
+      radius: 10,
+    },
+    listStartY: headerY + 158,
+    rowH: 56,
+    rowGap: 10,
+    msgBox: { x: cardX, y: headerY + 60, w: cardW, h: 148 },
+    retryBtn: { x: cardX, y: headerY + 222, w: cardW, h: 48, radius: 13 },
+    backBtn: { x: lichessBackX, y: headerY + 282, w: lichessBackW, h: 44, radius: 13 },
+  }
+
+  // Lichess new game screen (Stockfish 1-8 and Correspondence 1-7d)
+  const aiLevelGap = 8
+  const aiLevelBtnW = Math.floor((cardW - aiLevelGap * 3) / 4)
+  const aiLevelStartX = cardX + Math.floor((cardW - (aiLevelBtnW * 4 + aiLevelGap * 3)) / 2)
+  const corrDaysGap = 6
+  const corrDaysBtnW = Math.floor((cardW - corrDaysGap * 4) / 5)
+  const corrDaysStartX = cardX + Math.floor((cardW - (corrDaysBtnW * 5 + corrDaysGap * 4)) / 2)
+  const corrColorGap = 8
+  const corrColorBtnW = Math.floor((cardW - corrColorGap * 2) / 3)
+  const corrColorStartX = cardX + Math.floor((cardW - (corrColorBtnW * 3 + corrColorGap * 2)) / 2)
+  const corrRatedGap = 10
+  const corrRatedBtnW = Math.floor((cardW - corrRatedGap) / 2)
+
+  const lichessNew = {
+    titleY: headerY,
+    ai: {
+      levelLabelY: headerY + 32,
+      levelRow1Y: headerY + 52,
+      levelRow2Y: headerY + 100,
+      levelBtnH: 40,
+      levelBtnW: aiLevelBtnW,
+      levelStartX: aiLevelStartX,
+      levelStep: aiLevelBtnW + aiLevelGap,
+      colorLabelY: headerY + 148,
+      colorRowY: headerY + 168,
+      colorBtnH: 44,
+      colorBtnW: corrColorBtnW,
+      colorStartX: corrColorStartX,
+      colorStep: corrColorBtnW + corrColorGap,
+      startBtn: { x: cardX, y: headerY + 226, w: cardW, h: 48, radius: 14 },
+      backBtn: { x: lichessBackX, y: headerY + 286, w: lichessBackW, h: 42, radius: 13 },
+    },
+    corr: {
+      daysLabelY: headerY + 32,
+      daysRowY: headerY + 52,
+      daysBtnH: 44,
+      daysBtnW: corrDaysBtnW,
+      daysStartX: corrDaysStartX,
+      daysStep: corrDaysBtnW + corrDaysGap,
+      colorLabelY: headerY + 104,
+      colorRowY: headerY + 124,
+      colorBtnH: 42,
+      colorBtnW: corrColorBtnW,
+      colorStartX: corrColorStartX,
+      colorStep: corrColorBtnW + corrColorGap,
+      ratedLabelY: headerY + 174,
+      ratedRowY: headerY + 194,
+      ratedBtnH: 42,
+      ratedBtnW: corrRatedBtnW,
+      ratedStartX: cardX,
+      ratedStep: corrRatedBtnW + corrRatedGap,
+      startBtn: { x: cardX, y: headerY + 246, w: cardW, h: 44, radius: 13 },
+      backBtn: { x: lichessBackX, y: headerY + 298, w: lichessBackW, h: 38, radius: 12 },
+    },
+  }
 
   // Bot setup screen (strictly below status bar, safe corner clearance)
   const botContinueBtn = { x: cardX, y: headerY + 34, w: cardW, h: 46, radius: 13 }
@@ -368,16 +487,17 @@ export function computeLayout(input = {}) {
     radius: 13,
   }
 
-  // Home Hub screen (non-scrolling 3-button hub; leaves room for Lichess in Phase 2)
+  // Home Hub screen (non-scrolling 4-button hub: Puzzles, vs Bot, Lichess, Settings)
   const hubTitleY = headerY
-  const hubSubtitleY = headerY + 32
-  const hubBtnH = 62
-  const hubBtnGap = 14
-  const hubFirstBtnY = headerY + 68
-  const hubPuzzlesBtn = { x: cardX, y: hubFirstBtnY, w: cardW, h: hubBtnH, radius: 14 }
-  const hubBotBtn = { x: cardX, y: hubFirstBtnY + (hubBtnH + hubBtnGap), w: cardW, h: hubBtnH, radius: 14 }
-  const hubSettingsBtn = { x: cardX, y: hubFirstBtnY + 2 * (hubBtnH + hubBtnGap), w: cardW, h: hubBtnH, radius: 14 }
-  const hubFooterY = hubSettingsBtn.y + hubBtnH + 24
+  const hubSubtitleY = headerY + 30
+  const hubBtnH = 54
+  const hubBtnGap = 10
+  const hubFirstBtnY = headerY + 56
+  const hubPuzzlesBtn = { x: cardX, y: hubFirstBtnY, w: cardW, h: hubBtnH, radius: 13 }
+  const hubBotBtn = { x: cardX, y: hubFirstBtnY + (hubBtnH + hubBtnGap), w: cardW, h: hubBtnH, radius: 13 }
+  const hubLichessBtn = { x: cardX, y: hubFirstBtnY + 2 * (hubBtnH + hubBtnGap), w: cardW, h: hubBtnH, radius: 13 }
+  const hubSettingsBtn = { x: cardX, y: hubFirstBtnY + 3 * (hubBtnH + hubBtnGap), w: cardW, h: hubBtnH, radius: 13 }
+  const hubFooterY = hubSettingsBtn.y + hubBtnH + 14
 
   // Home screen vertical layout (kept for Puzzles submenu list)
   const homeTitleY = headerY
@@ -475,11 +595,21 @@ export function computeLayout(input = {}) {
       titleY: headerY,
       vibLabelY: settingsVibLabelY,
       vibBtn: settingsVibBtn,
+      corrLabelY: settingsCorrLabelY,
+      corrBtn: settingsCorrBtn,
       langLabelY: settingsLangLabelY,
       enBtn: settingsEnBtn,
       ptBtn: settingsPtBtn,
       backBtn: settingsBackBtn,
     },
+
+    confirmBar: {
+      cancelBtn: confirmCancelBtn,
+      confirmBtn: confirmSendBtn,
+    },
+
+    lichessMenu,
+    lichessNew,
 
     botSetup: {
       titleY: headerY,
@@ -502,6 +632,7 @@ export function computeLayout(input = {}) {
       subtitleY: hubSubtitleY,
       puzzlesBtn: hubPuzzlesBtn,
       botBtn: hubBotBtn,
+      lichessBtn: hubLichessBtn,
       settingsBtn: hubSettingsBtn,
       footerY: hubFooterY,
     },

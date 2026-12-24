@@ -11,6 +11,8 @@ import {
   GAME_STATUS_DRAW_INSUFFICIENT,
   GAME_STATUS_DRAW_REPETITION,
   GAME_STATUS_RESIGNED,
+  GAME_STATUS_ABORTED,
+  GAME_STATUS_OUT_OF_TIME,
   hashPositionKey,
   normalizeBotLevel,
   GameSession,
@@ -216,4 +218,48 @@ test('createBotGameStore saves, loads, clears, and degrades gracefully on corrup
   assert.equal(normalizeBotLevel('invalid'), 'medium')
   assert.equal(hashPositionKey('a') === hashPositionKey('b'), false)
   assert.equal(hashPositionKey('abc') >>> 0, hashPositionKey('abc'))
+})
+
+test('GameSession undoLastMove and loadExternalPosition support Lichess flows', () => {
+  const s = new GameSession()
+  s.loadExternalPosition({
+    fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1',
+    playerColor: BLACK,
+    lastMove: 'e2e4',
+  })
+  assert.equal(s.playerColor, BLACK)
+  assert.equal(s.isPlayerTurn(), true)
+  assert.equal(s.lastMoveFrom, algToSquare('e2'))
+  assert.equal(s.lastMoveTo, algToSquare('e4'))
+  assert.equal(s.undoLastMove().ok, false)
+
+  // Apply 1 move then revert 1 ply (Correspondence cancel / network rollback)
+  const fenBefore = s.engine.toFen()
+  assert.equal(s.applyUciMove('e7e5').ok, true)
+  assert.equal(s.isPlayerTurn(), false)
+  assert.equal(s.undoLastMove().ok, true)
+  assert.equal(s.engine.toFen(), fenBefore)
+  assert.equal(s.lastMoveFrom, algToSquare('e2'))
+  assert.equal(s.lastMoveTo, algToSquare('e4'))
+  assert.equal(s.isPlayerTurn(), true)
+
+  // Remote terminal status override
+  s.loadExternalPosition({
+    fen: fenBefore,
+    playerColor: WHITE,
+    status: GAME_STATUS_OUT_OF_TIME,
+    winner: BLACK,
+  })
+  assert.equal(s.status, GAME_STATUS_OUT_OF_TIME)
+  assert.equal(s.winner, BLACK)
+  assert.equal(s.isGameOver(), true)
+
+  s.loadExternalPosition({
+    fen: fenBefore,
+    playerColor: WHITE,
+    status: GAME_STATUS_ABORTED,
+    winner: 0,
+  })
+  assert.equal(s.status, GAME_STATUS_ABORTED)
+  assert.equal(s.isGameOver(), true)
 })

@@ -80,21 +80,22 @@ test('normalizeSettings returns English + vibration ON defaults for empty or inv
     version: 1,
     language: 'en',
     vibration: true,
+    confirmCorrMove: true,
   })
 })
 
 test('normalizeSettings parses valid JSON strings and objects cleanly', () => {
   assert.deepEqual(
     normalizeSettings(JSON.stringify({ version: 1, language: 'pt-BR', vibration: false })),
-    { version: 1, language: 'pt', vibration: false }
+    { version: 1, language: 'pt', vibration: false, confirmCorrMove: true }
   )
   assert.deepEqual(
-    normalizeSettings({ language: 'pt', vibration: 0 }),
-    { version: 1, language: 'pt', vibration: false }
+    normalizeSettings({ language: 'pt', vibration: 0, confirmCorrMove: false }),
+    { version: 1, language: 'pt', vibration: false, confirmCorrMove: false }
   )
   assert.equal(
-    serializeSettings({ language: 'pt', vibration: false }),
-    '{"version":1,"language":"pt","vibration":false}'
+    serializeSettings({ language: 'pt', vibration: false, confirmCorrMove: false }),
+    '{"version":1,"language":"pt","vibration":false,"confirmCorrMove":false}'
   )
 })
 
@@ -102,26 +103,55 @@ test('createSettingsStore persists language and vibration changes through mock s
   const mock = createMockStorage()
   const store = createSettingsStore(mock)
 
-  // Initial load on clean storage returns defaults (en, vibration ON)
-  assert.deepEqual(store.load(), { version: 1, language: 'en', vibration: true })
+  // Initial load on clean storage returns defaults (en, vibration ON, confirmCorrMove ON)
+  assert.deepEqual(store.load(), {
+    version: 1,
+    language: 'en',
+    vibration: true,
+    confirmCorrMove: true,
+  })
   assert.equal(mock.writes, 0)
 
   // Switch language to pt -> persists in storage
   const afterLang = store.setLanguage('pt')
-  assert.deepEqual(afterLang, { version: 1, language: 'pt', vibration: true })
+  assert.deepEqual(afterLang, {
+    version: 1,
+    language: 'pt',
+    vibration: true,
+    confirmCorrMove: true,
+  })
   assert.equal(mock.writes, 1)
   assert.equal(
     mock.data[SETTINGS_STORAGE_KEY],
-    '{"version":1,"language":"pt","vibration":true}'
+    '{"version":1,"language":"pt","vibration":true,"confirmCorrMove":true}'
   )
 
   // Toggle vibration -> turns OFF while preserving pt language
   const afterToggle1 = store.toggleVibration()
-  assert.deepEqual(afterToggle1, { version: 1, language: 'pt', vibration: false })
+  assert.deepEqual(afterToggle1, {
+    version: 1,
+    language: 'pt',
+    vibration: false,
+    confirmCorrMove: true,
+  })
+
+  // Toggle Correspondence move confirmation -> turns OFF
+  const afterCorr = store.toggleConfirmCorrMove()
+  assert.deepEqual(afterCorr, {
+    version: 1,
+    language: 'pt',
+    vibration: false,
+    confirmCorrMove: false,
+  })
 
   // A fresh store instance reading the same storage restores persisted values
   const reloaded = createSettingsStore(mock).load()
-  assert.deepEqual(reloaded, { version: 1, language: 'pt', vibration: false })
+  assert.deepEqual(reloaded, {
+    version: 1,
+    language: 'pt',
+    vibration: false,
+    confirmCorrMove: false,
+  })
 
   // Toggle vibration again -> back ON; unknown language falls back to en
   const afterToggle2 = store.toggleVibration()
@@ -129,6 +159,7 @@ test('createSettingsStore persists language and vibration changes through mock s
   const afterInvalidLang = store.setLanguage('jp')
   assert.equal(afterInvalidLang.language, 'en')
   assert.equal(afterInvalidLang.vibration, true)
+  assert.equal(afterInvalidLang.confirmCorrMove, false)
 })
 
 test('createSettingsStore degrades silently when storage throws or contains corrupt data', () => {
@@ -150,6 +181,7 @@ test('createSettingsStore degrades silently when storage throws or contains corr
     version: 1,
     language: 'en',
     vibration: false,
+    confirmCorrMove: true,
   })
 })
 
@@ -204,14 +236,23 @@ test('Bip 6 safe-area geometry (390x450, rAngle=86, statusBar=64) validates all 
   }
 
   // Settings screen widgets (all strictly below statusBar=64 AND >= 14px radial clearance)
+  const bip6Layout = computeLayout({
+    width: 390,
+    height: 450,
+    screenShape: SCREEN_SHAPE_SQUARE,
+    deviceSource: 9765120,
+  })
+  const S = bip6Layout.settings
   const settingsWidgets = [
-    ['Settings title', HUD_SAFE_X, 68, HUD_SAFE_W, 30],
-    ['Vibration label', 36, 104, 318, 20],
-    ['Vibration button', 36, 126, 318, 52],
-    ['Language label', 36, 190, 318, 20],
-    ['English button', 36, 212, 318, 50],
-    ['Portuguese button', 36, 272, 318, 50],
-    ['Back button', 85, 348, 220, 50],
+    ['Settings title', HUD_SAFE_X, S.titleY, HUD_SAFE_W, 28],
+    ['Vibration label', HUD_SAFE_X, S.vibLabelY, HUD_SAFE_W, 18],
+    ['Vibration button', S.vibBtn.x, S.vibBtn.y, S.vibBtn.w, S.vibBtn.h],
+    ['Corr label', HUD_SAFE_X, S.corrLabelY, HUD_SAFE_W, 18],
+    ['Corr button', S.corrBtn.x, S.corrBtn.y, S.corrBtn.w, S.corrBtn.h],
+    ['Language label', HUD_SAFE_X, S.langLabelY, HUD_SAFE_W, 18],
+    ['English button', S.enBtn.x, S.enBtn.y, S.enBtn.w, S.enBtn.h],
+    ['Portuguese button', S.ptBtn.x, S.ptBtn.y, S.ptBtn.w, S.ptBtn.h],
+    ['Back button', S.backBtn.x, S.backBtn.y, S.backBtn.w, S.backBtn.h],
   ]
 
   for (const [name, x, y, w, h] of settingsWidgets) {
@@ -420,10 +461,11 @@ test('hub safe-area geometry validates Bip 6 (>= 14px) and multi-screen profiles
   const checkHubRects = (L, margin, labelPrefix) => {
     const H = L.hub
     const rects = [
-      ['title', L.hudSafeX, H.titleY, L.hudSafeW, 30],
-      ['subtitle', L.hudSafeX, H.subtitleY, L.hudSafeW, 22],
+      ['title', L.hudSafeX, H.titleY, L.hudSafeW, 28],
+      ['subtitle', L.hudSafeX, H.subtitleY, L.hudSafeW, 20],
       ['puzzlesBtn', H.puzzlesBtn.x, H.puzzlesBtn.y, H.puzzlesBtn.w, H.puzzlesBtn.h],
       ['botBtn', H.botBtn.x, H.botBtn.y, H.botBtn.w, H.botBtn.h],
+      ['lichessBtn', H.lichessBtn.x, H.lichessBtn.y, H.lichessBtn.w, H.lichessBtn.h],
       ['settingsBtn', H.settingsBtn.x, H.settingsBtn.y, H.settingsBtn.w, H.settingsBtn.h],
       ['footer', L.hudSafeX, H.footerY, L.hudSafeW, 22],
     ]
@@ -434,10 +476,11 @@ test('hub safe-area geometry validates Bip 6 (>= 14px) and multi-screen profiles
         `${labelPrefix} hub "${name}" (${x},${y},${w}x${h}) violates safe area (margin=${margin})`
       )
     }
-    assert.ok(H.titleY + 30 < H.subtitleY)
-    assert.ok(H.subtitleY + 22 < H.puzzlesBtn.y)
+    assert.ok(H.titleY + 28 < H.subtitleY)
+    assert.ok(H.subtitleY + 20 < H.puzzlesBtn.y)
     assert.ok(H.puzzlesBtn.y + H.puzzlesBtn.h < H.botBtn.y)
-    assert.ok(H.botBtn.y + H.botBtn.h < H.settingsBtn.y)
+    assert.ok(H.botBtn.y + H.botBtn.h < H.lichessBtn.y)
+    assert.ok(H.lichessBtn.y + H.lichessBtn.h < H.settingsBtn.y)
     assert.ok(H.settingsBtn.y + H.settingsBtn.h < H.footerY)
   }
 
@@ -451,5 +494,67 @@ test('hub safe-area geometry validates Bip 6 (>= 14px) and multi-screen profiles
   ]
   for (const p of profiles) {
     checkHubRects(computeLayout(p.input), 10, p.name)
+  }
+})
+
+test('Phase 2 safe-area geometry (settings, confirmBar, lichessMenu, lichessNew) passes all profiles', () => {
+  const checkLichessRects = (L, margin, labelPrefix) => {
+    const check = (name, x, y, w, h) => {
+      assert.equal(
+        isRectInContentArea(x, y, w, h, L.width, L.height, L.cornerRadius, L.statusBarH, margin),
+        true,
+        `${labelPrefix} "${name}" (${x},${y},${w}x${h}) violates safe area (margin=${margin})`
+      )
+    }
+    const S = L.settings
+    check('settings.vib', S.vibBtn.x, S.vibBtn.y, S.vibBtn.w, S.vibBtn.h)
+    check('settings.corr', S.corrBtn.x, S.corrBtn.y, S.corrBtn.w, S.corrBtn.h)
+    check('settings.en', S.enBtn.x, S.enBtn.y, S.enBtn.w, S.enBtn.h)
+    check('settings.pt', S.ptBtn.x, S.ptBtn.y, S.ptBtn.w, S.ptBtn.h)
+    check('settings.back', S.backBtn.x, S.backBtn.y, S.backBtn.w, S.backBtn.h)
+
+    const CB = L.confirmBar
+    check('confirm.cancel', CB.cancelBtn.x, CB.cancelBtn.y, CB.cancelBtn.w, CB.cancelBtn.h)
+    check('confirm.send', CB.confirmBtn.x, CB.confirmBtn.y, CB.confirmBtn.w, CB.confirmBtn.h)
+    assert.ok(CB.cancelBtn.x + CB.cancelBtn.w < CB.confirmBtn.x)
+
+    const M = L.lichessMenu
+    check('li.newAi', M.newAiBtn.x, M.newAiBtn.y, M.newAiBtn.w, M.newAiBtn.h)
+    check('li.newCorr', M.newCorrBtn.x, M.newCorrBtn.y, M.newCorrBtn.w, M.newCorrBtn.h)
+    check('li.refresh', M.refreshBtn.x, M.refreshBtn.y, M.refreshBtn.w, M.refreshBtn.h)
+    check('li.msg', M.msgBox.x, M.msgBox.y, M.msgBox.w, M.msgBox.h)
+    check('li.retry', M.retryBtn.x, M.retryBtn.y, M.retryBtn.w, M.retryBtn.h)
+    check('li.back', M.backBtn.x, M.backBtn.y, M.backBtn.w, M.backBtn.h)
+
+    const A = L.lichessNew.ai
+    check('ai.l1', A.levelStartX, A.levelRow1Y, A.levelBtnW, A.levelBtnH)
+    check('ai.l4', A.levelStartX + 3 * A.levelStep, A.levelRow1Y, A.levelBtnW, A.levelBtnH)
+    check('ai.l8', A.levelStartX + 3 * A.levelStep, A.levelRow2Y, A.levelBtnW, A.levelBtnH)
+    check('ai.c2', A.colorStartX + 2 * A.colorStep, A.colorRowY, A.colorBtnW, A.colorBtnH)
+    check('ai.start', A.startBtn.x, A.startBtn.y, A.startBtn.w, A.startBtn.h)
+    check('ai.back', A.backBtn.x, A.backBtn.y, A.backBtn.w, A.backBtn.h)
+
+    const C = L.lichessNew.corr
+    check('corr.d1', C.daysStartX, C.daysRowY, C.daysBtnW, C.daysBtnH)
+    check('corr.d5', C.daysStartX + 4 * C.daysStep, C.daysRowY, C.daysBtnW, C.daysBtnH)
+    check('corr.c2', C.colorStartX + 2 * C.colorStep, C.colorRowY, C.colorBtnW, C.colorBtnH)
+    check('corr.r1', C.ratedStartX + C.ratedStep, C.ratedRowY, C.ratedBtnW, C.ratedBtnH)
+    check('corr.start', C.startBtn.x, C.startBtn.y, C.startBtn.w, C.startBtn.h)
+    check('corr.back', C.backBtn.x, C.backBtn.y, C.backBtn.w, C.backBtn.h)
+  }
+
+  checkLichessRects(
+    computeLayout({ width: 390, height: 450, screenShape: SCREEN_SHAPE_SQUARE, deviceSource: 9765120 }),
+    14,
+    'Bip 6'
+  )
+  const profiles = [
+    { name: '368x448', input: { width: 368, height: 448, screenShape: SCREEN_SHAPE_SQUARE, rAngle: 78 } },
+    { name: '432x514 Bip Max', input: { width: 432, height: 514, screenShape: SCREEN_SHAPE_SQUARE, deviceSource: 11206915 } },
+    { name: '454x454', input: { width: 454, height: 454, screenShape: SCREEN_SHAPE_SQUARE, rAngle: 64 } },
+    { name: '480x480', input: { width: 480, height: 480, screenShape: SCREEN_SHAPE_SQUARE, rAngle: 64 } },
+  ]
+  for (const p of profiles) {
+    checkLichessRects(computeLayout(p.input), 10, p.name)
   }
 })

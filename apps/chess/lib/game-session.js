@@ -28,6 +28,8 @@ export const GAME_STATUS_DRAW_50 = 'draw_50'
 export const GAME_STATUS_DRAW_INSUFFICIENT = 'draw_insufficient'
 export const GAME_STATUS_DRAW_REPETITION = 'draw_repetition'
 export const GAME_STATUS_RESIGNED = 'resigned'
+export const GAME_STATUS_ABORTED = 'aborted'
+export const GAME_STATUS_OUT_OF_TIME = 'out_of_time'
 
 export const VALID_BOT_LEVELS = ['easy', 'medium', 'hard']
 
@@ -296,6 +298,62 @@ export class GameSession {
     this.status = GAME_STATUS_RESIGNED
     this.winner = side === BLACK ? WHITE : BLACK
     return true
+  }
+
+  /**
+   * Reverts exactly 1 ply (used for Correspondence move confirmation cancel
+   * and rolling back failed remote move submissions).
+   */
+  undoLastMove() {
+    if (this._moveMeta.length === 0 || this.engine._undoPly <= 0) {
+      return { ok: false }
+    }
+    const meta = this._moveMeta.pop()
+    this.engine.unmakeMove()
+    if (this._posHashes.length > 1) {
+      this._posHashes.pop()
+    }
+    this.lastMoveFrom = meta.prevLastFrom
+    this.lastMoveTo = meta.prevLastTo
+    this.status = GAME_STATUS_PLAYING
+    this.winner = 0
+    return { ok: true }
+  }
+
+  /**
+   * Loads an external position (e.g., Lichess active or exported game)
+   * without touching offline bot storage.
+   */
+  loadExternalPosition({
+    fen = START_FEN,
+    playerColor = WHITE,
+    lastMove = '',
+    status = null,
+    winner = 0,
+  } = {}) {
+    this.engine.loadFen(fen || START_FEN)
+    this.playerColor = playerColor === BLACK ? BLACK : WHITE
+    this._moveMeta = []
+
+    const lm = typeof lastMove === 'string' ? lastMove.trim().toLowerCase() : ''
+    if (lm.length >= 4) {
+      const fromSq = algToSquare(lm.slice(0, 2))
+      const toSq = algToSquare(lm.slice(2, 4))
+      this.lastMoveFrom = fromSq >= 0 && toSq >= 0 ? fromSq : -1
+      this.lastMoveTo = fromSq >= 0 && toSq >= 0 ? toSq : -1
+    } else {
+      this.lastMoveFrom = -1
+      this.lastMoveTo = -1
+    }
+
+    this._posHashes = [hashPositionKey(this.engine.getPositionKey())]
+    if (status && status !== GAME_STATUS_PLAYING) {
+      this.status = status
+      this.winner = winner === WHITE || winner === BLACK ? winner : 0
+    } else {
+      this._updateStatus()
+    }
+    return this.status
   }
 
   serialize() {
