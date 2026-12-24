@@ -360,3 +360,52 @@ test('computeLayout adapts cleanly to multiple square/rectangular screens and ex
   assert.ok(round.squareSize >= 24)
   assert.equal(round.boardSize, round.squareSize * 8)
 })
+
+test('botSetup safe-area geometry validates Bip 6 (>= 14px) and multi-screen profiles (>= 10px)', () => {
+  const bip6 = computeLayout({
+    width: 390,
+    height: 450,
+    screenShape: SCREEN_SHAPE_SQUARE,
+    deviceSource: 9765120,
+  })
+  const B = bip6.botSetup
+  const checkBotRects = (L, margin, labelPrefix) => {
+    const bs = L.botSetup
+    const rects = [
+      ['title', L.hudSafeX, bs.titleY, L.hudSafeW, 28],
+      ['continueBtn', bs.continueBtn.x, bs.continueBtn.y, bs.continueBtn.w, bs.continueBtn.h],
+      ['levelLabel', bs.continueBtn.x + 2, bs.levelLabelY, bs.continueBtn.w - 4, 18],
+      ['levelRow0', bs.rowStartX, bs.levelRowY, bs.rowBtnW, bs.rowBtnH],
+      ['levelRow2', bs.rowStartX + 2 * bs.rowStep, bs.levelRowY, bs.rowBtnW, bs.rowBtnH],
+      ['colorLabel', bs.continueBtn.x + 2, bs.colorLabelY, bs.continueBtn.w - 4, 18],
+      ['colorRow0', bs.rowStartX, bs.colorRowY, bs.rowBtnW, bs.rowBtnH],
+      ['colorRow2', bs.rowStartX + 2 * bs.rowStep, bs.colorRowY, bs.rowBtnW, bs.rowBtnH],
+      ['startBtn', bs.startBtn.x, bs.startBtn.y, bs.startBtn.w, bs.startBtn.h],
+      ['backBtn', bs.backBtn.x, bs.backBtn.y, bs.backBtn.w, bs.backBtn.h],
+    ]
+    for (const [name, x, y, w, h] of rects) {
+      assert.equal(
+        isRectInContentArea(x, y, w, h, L.width, L.height, L.cornerRadius, L.statusBarH, margin),
+        true,
+        `${labelPrefix} botSetup "${name}" (${x},${y},${w}x${h}) violates safe area (margin=${margin})`
+      )
+    }
+  }
+
+  checkBotRects(bip6, 14, 'Bip 6')
+  assert.ok(B.titleY + 28 < B.continueBtn.y)
+  assert.ok(B.continueBtn.y + B.continueBtn.h < B.levelLabelY)
+  assert.ok(B.levelRowY + B.rowBtnH < B.colorLabelY)
+  assert.ok(B.colorRowY + B.rowBtnH < B.startBtn.y)
+  assert.ok(B.startBtn.y + B.startBtn.h < B.backBtn.y)
+
+  const profiles = [
+    { name: '368x448', input: { width: 368, height: 448, screenShape: SCREEN_SHAPE_SQUARE, rAngle: 78 } },
+    { name: '432x514 Bip Max', input: { width: 432, height: 514, screenShape: SCREEN_SHAPE_SQUARE, deviceSource: 11206915 } },
+    { name: '454x454', input: { width: 454, height: 454, screenShape: SCREEN_SHAPE_SQUARE, rAngle: 64 } },
+    { name: '480x480', input: { width: 480, height: 480, screenShape: SCREEN_SHAPE_SQUARE, rAngle: 64 } },
+  ]
+  for (const p of profiles) {
+    checkBotRects(computeLayout(p.input), 10, p.name)
+  }
+})

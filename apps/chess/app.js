@@ -5,6 +5,8 @@ App({
     mode: 'offline',
     version: APP_VERSION,
     activePuzzle: null,
+    resumeBotGame: false,
+    finishedBotGame: null,
   },
 
   onCreate() {
@@ -13,6 +15,8 @@ App({
 
   onDestroy() {
     this.globalData.activePuzzle = null
+    this.globalData.resumeBotGame = false
+    this.globalData.finishedBotGame = null
     console.log('[chess] app onDestroy')
   },
 })

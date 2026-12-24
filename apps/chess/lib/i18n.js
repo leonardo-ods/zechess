@@ -65,6 +65,42 @@ export const TRANSLATIONS = {
 
     // Default fallback tactical theme label
     'theme.default': 'Tactics',
+
+    // Bot setup screen
+    'botSetup.title': 'Play vs Bot',
+    'botSetup.continueBtn': 'Continue ({level} · #{move})',
+    'botSetup.levelLabel': 'DIFFICULTY',
+    'botSetup.levelEasy': 'Easy',
+    'botSetup.levelMedium': 'Med',
+    'botSetup.levelHard': 'Hard',
+    'botSetup.colorLabel': 'PLAY AS',
+    'botSetup.colorWhite': 'White',
+    'botSetup.colorRandom': 'Random',
+    'botSetup.colorBlack': 'Black',
+    'botSetup.startBtn': 'Start game',
+    'botSetup.backBtn': 'Back',
+
+    // Unified game screen
+    'game.botTitle': 'Bot · {level}',
+    'game.yourTurn': 'Your turn',
+    'game.thinking': 'Bot thinking...',
+    'game.check': 'Check!',
+    'game.youWin': 'Checkmate · You win',
+    'game.botWins': 'Checkmate · Bot wins',
+    'game.drawStalemate': 'Draw · Stalemate',
+    'game.draw50': 'Draw · 50 moves',
+    'game.drawMaterial': 'Draw · Material',
+    'game.drawRepetition': 'Draw · Repetition',
+    'game.resigned': 'Resigned',
+    'game.menuBtn': 'Menu',
+    'game.newBtn': 'New',
+    'game.quickMenuTitle': 'Bot · {level}',
+    'game.undoBtn': '↩ Undo',
+    'game.newGameBtn': 'New',
+    'game.settingsBtn': 'Settings',
+    'game.backToMenuBtn': 'Menu',
+    'game.undone': 'Move undone',
+    'game.noUndo': 'Nothing to undo',
   },
 
   pt: {
@@ -122,6 +158,42 @@ export const TRANSLATIONS = {
 
     // Default fallback tactical theme label
     'theme.default': 'Tática',
+
+    // Bot setup screen
+    'botSetup.title': 'Jogar vs Bot',
+    'botSetup.continueBtn': 'Continuar ({level} · #{move})',
+    'botSetup.levelLabel': 'DIFICULDADE',
+    'botSetup.levelEasy': 'Fácil',
+    'botSetup.levelMedium': 'Médio',
+    'botSetup.levelHard': 'Difícil',
+    'botSetup.colorLabel': 'JOGAR DE',
+    'botSetup.colorWhite': 'Brancas',
+    'botSetup.colorRandom': 'Aleat.',
+    'botSetup.colorBlack': 'Pretas',
+    'botSetup.startBtn': 'Iniciar',
+    'botSetup.backBtn': 'Voltar',
+
+    // Unified game screen
+    'game.botTitle': 'Bot · {level}',
+    'game.yourTurn': 'Sua vez',
+    'game.thinking': 'Bot pensando...',
+    'game.check': 'Xeque!',
+    'game.youWin': 'Mate · Você venceu',
+    'game.botWins': 'Mate · Bot venceu',
+    'game.drawStalemate': 'Empate · Afogamento',
+    'game.draw50': 'Empate · 50 lances',
+    'game.drawMaterial': 'Empate · Material',
+    'game.drawRepetition': 'Empate · Repetição',
+    'game.resigned': 'Desistiu',
+    'game.menuBtn': 'Menu',
+    'game.newBtn': 'Nova',
+    'game.quickMenuTitle': 'Bot · {level}',
+    'game.undoBtn': '↩ Desfazer',
+    'game.newGameBtn': 'Nova',
+    'game.settingsBtn': 'Configurações',
+    'game.backToMenuBtn': 'Menu',
+    'game.undone': 'Lance desfeito',
+    'game.noUndo': 'Nada p/ desfazer',
   },
 }
 
