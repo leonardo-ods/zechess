@@ -1,0 +1,119 @@
+{
+  "configVersion": "v3",
+  "app": {
+    "appId": 1084201,
+    "appName": "zELO64 - Chess",
+    "appType": "app",
+    "version": {
+      "code": 6,
+      "name": "1.5.0"
+    },
+    "icon": "icon.png",
+    "vender": "leonardo",
+    "description": "Wrist chess puzzles for Amazfit: 1000+ offline tactics by rating, no phone needed"
+  },
+  "permissions": [
+    "device:os.local_storage",
+    "data:os.device.info"
+  ],
+  "runtime": {
+    "apiVersion": {
+      "compatible": "3.6.0",
+      "target": "4.2.0",
+      "minVersion": "3.6.0"
+    }
+  },
+  "targets": {
+    "square-390": {
+      "module": {
+        "page": {
+          "pages": [
+            "page/index",
+            "page/puzzle",
+            "page/settings"
+          ]
+        },
+        "app-side": {
+          "path": "app-side/index"
+        }
+      },
+      "platforms": [
+        {
+          "name": "bip-6-cn",
+          "deviceSource": 9765120
+        },
+        {
+          "name": "bip-6-gl",
+          "deviceSource": 9765121
+        },
+        {
+          "name": "bip-6-alt",
+          "deviceSource": 10158337
+        },
+        {
+          "name": "active-2-sq-cn",
+          "deviceSource": 10223872
+        },
+        {
+          "name": "active-2-sq-gl",
+          "deviceSource": 10223873
+        },
+        {
+          "name": "active-2-sq-alt",
+          "deviceSource": 10223875
+        },
+        {
+          "name": "active-cn",
+          "deviceSource": 8323328
+        },
+        {
+          "name": "active-gl",
+          "deviceSource": 8323329
+        },
+        {
+          "name": "cheetah-sq",
+          "deviceSource": 8257793
+        },
+        {
+          "name": "gts-4-cn",
+          "deviceSource": 7995648
+        },
+        {
+          "name": "gts-4-gl",
+          "deviceSource": 7995649
+        }
+      ],
+      "designWidth": 390
+    },
+    "square-432": {
+      "module": {
+        "page": {
+          "pages": [
+            "page/index",
+            "page/puzzle",
+            "page/settings"
+          ]
+        },
+        "app-side": {
+          "path": "app-side/index"
+        }
+      },
+      "platforms": [
+        {
+          "name": "bip-max",
+          "deviceSource": 11206915
+        }
+      ],
+      "designWidth": 432
+    }
+  },
+  "i18n": {
+    "en-US": {
+      "appName": "zELO64 - Chess"
+    },
+    "pt-BR": {
+      "appName": "zELO64 - Chess"
+    }
+  },
+  "defaultLanguage": "en-US"
+}

@@ -1,0 +1,20 @@
+{
+  "name": "zelo64-chess",
+  "version": "1.5.0",
+  "license": "MIT",
+  "private": true,
+  "description": "zELO64 - Chess: offline chess puzzles miniapp for Amazfit smartwatches (Zepp OS 3.5+ / API 3.6+)",
+  "scripts": {
+    "build": "zeus build",
+    "dev": "zeus dev",
+    "preview": "zeus preview",
+    "test": "node --test tests/*.test.mjs",
+    "build:puzzles": "node tools/build-puzzles.mjs",
+    "build:pieces": "node tools/build-pieces.mjs"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@zeppos/zeus-cli": "^1.10.3",
+    "@zeppos/zpm": "^3.5.0"
+  }
+}

@@ -1,0 +1,115 @@
+# Architecture
+
+Technical overview of **zELO64 - Chess** (`v1.5.0`) on Zepp OS 3.5+ (`API_LEVEL 3.6..4.2`).
+
+## Design goals
+
+Smartwatches running Zepp OS execute JavaScript inside an embedded **QuickJS** runtime with tight RAM limits, a single UI thread, and no direct network access on the watch. Everything in the codebase follows three rules:
+
+1. **Keep logic pure and testable:** chess rules, puzzle state, responsive layout math, bitmask storage, UTF-8 decoding, and i18n live in `lib/` with zero Zepp OS imports, so they run identically on Node.js (`npm test`) and QuickJS.
+2. **Avoid allocations in hot paths:** board state, move buffers, undo stacks, and render diff signatures use pre-allocated TypedArrays.
+3. **Load only what is on screen:** only one puzzle rating band (~20 KB JSON) is held in memory at a time, and modal overlays are created on demand and deleted on close.
+
+## Directory layout
+
+```text
+apps/chess/
+├── app.json                  # Zepp OS v3 manifest (targets square-390 & square-432)
+├── app.js                    # App lifecycle + lightweight in-memory session state
+├── package.json              # Build, preview, test, and asset scripts
+├── lib/                      # Pure JS (0 Zepp OS deps; runs on QuickJS and Node)
+│   ├── chess-engine.js       # Rules engine (Int8Array board, 32-bit packed moves, draw rules)
+│   ├── puzzle-session.js     # Puzzle state machine + snapshot/restore across Settings
+│   ├── progress-utils.js     # Multi-word 30-bit bitmask store + lossless V1/V2 -> V3 migration
+│   ├── settings-utils.js     # Settings normalization and storage-agnostic store
+│   ├── layout.js             # Safe-area geometry for square screens (status bar + rAngle)
+│   ├── touch-mapper.js       # Touch-to-square mapping with absolute/local auto-detection
+│   ├── utf8.js               # Chunked ArrayBuffer -> UTF-8 string decoder
+│   └── i18n.js               # Translations (en default, pt) and tactical theme labels
+├── shared/
+│   ├── constants.js          # App version, board palette, rating bands, static piece table
+│   └── data-provider.js      # On-demand puzzle loader (@zos/fs) + future online hook
+├── utils/                    # Zepp OS runtime adapters
+│   ├── board-renderer.js     # Single widget.CANVAS renderer with dirty-square diffing
+│   ├── board-controller.js   # Reusable tap-to-move + O(1) promo check + PromoOverlay wiring
+│   ├── promo-overlay.js      # On-demand Q/R/B/N promotion picker modal
+│   ├── device-layout.js      # @zos/device getDeviceInfo() -> lib/layout.js (cached)
+│   ├── local-storage.js      # Shared @zos/storage LocalStorage singleton with fallback
+│   ├── storage.js            # Progress store adapter
+│   ├── settings.js           # Settings store adapter
+│   ├── haptics.js            # Defensive @zos/sensor Vibrator wrapper
+│   ├── display-guard.js      # Keeps screen awake during play; cleans up onDestroy
+│   └── perf-monitor.js       # Safe @zos/app getPerformance('memory') & disk wrapper
+├── page/
+│   ├── index.js              # Home screen (Continue, Settings, 7 rating bands)
+│   ├── puzzle.js             # Puzzle screen (HUD, BoardController, Quick Menu, onKey)
+│   └── settings.js           # Settings screen (vibration toggle, language selector)
+├── app-side/
+│   └── index.js              # Offline Side Service stub (entry point for future phone sync)
+├── assets/
+│   ├── pieces/               # Canonical 38x38 PNG pieces
+│   ├── puzzles/              # Canonical 7 band JSON files (1,050 puzzles)
+│   ├── square-390/           # Target bundle assets (icon.png + 38x38 pieces)
+│   ├── square-432/           # Target bundle assets (icon.png + 45x45 pieces)
+│   └── raw/puzzles/          # Packaged raw JSONs read at runtime via @zos/fs
+├── tools/
+│   ├── build-pieces.mjs      # Generates original piece SVGs -> per-target PNGs + icon
+│   └── build-puzzles.mjs     # Filters Lichess CC0 CSV -> validated compact JSON packs
+└── tests/                    # Node test suite (node --test)
+```
+
+## Core components
+
+### 1. Chess engine (`lib/chess-engine.js`)
+
+- **Board representation:** `Int8Array(64)` indexed row-major from `a8` (`0`) to `h1` (`63`), with `+1..+6` for White and `-1..-6` for Black.
+- **Packed 32-bit moves:** `from` (6 bits), `to` (6 bits), `promo` (3 bits), and `flags` (capture / en passant / castling — 3 bits) fit inside a single integer, avoiding object allocations during move generation.
+- **Per-square generation:** `generatePseudoMovesFrom(sq)` and `generateLegalMovesFrom(sq)` generate moves only for the selected square rather than scanning the entire board. `generateLegalMoves(outBuf, pseudoBuf)` also accepts external scratch buffers for recursive search.
+- **Undo & full-game support:** fixed typed-array undo stack (`MAX_UNDO = 512`) and draw helpers (`isFiftyMoveDraw`, `isInsufficientMaterial`, `isStalemate`, `isDraw`, `isGameOver`, `getPositionKey`). Validated against standard Perft reference positions including Kiwipete.
+
+### 2. Puzzle session & data format (`lib/puzzle-session.js`, `shared/data-provider.js`)
+
+Each band file in `assets/raw/puzzles/r*.json` holds 150 compact tuples:
+
+```json
+["00sHx", "q3k1nr/1pp1nQpp/3p4/1P2p3/4P3/B1PP1b2/B5PP/5K2 b k - 0 17", "e8d7 a2e6 d7d8 f7f8", 1760, "mate mateIn2 middlegame short"]
+```
+
+- `moves[0]` is the opponent's setup move, applied automatically on load so the player sees the last-move highlight and the board orients to the player's side.
+- Wrong moves revert immediately via `unmakeMove()`, except when a legal move outside the main line delivers immediate checkmate (accepted as solved).
+- Opening **Settings** from the Quick Menu saves a lightweight session snapshot in `app.globalData.activePuzzle` and restores the exact move and hint state when returning.
+- `OfflineAssetPuzzleProvider` reads one band file via `@zos/fs`, decodes it with chunked ASCII batching (`lib/utf8.js`), and releases it in `onDestroy()`.
+
+### 3. Rendering & interaction (`utils/board-renderer.js`, `utils/board-controller.js`)
+
+- **Single `widget.CANVAS`:** replaces 96+ individual square/piece widgets with one canvas and O(1) touch hit-testing.
+- **Dirty-square diffing:** `Int32Array(64)` tracks each tile's visual signature (piece, highlight state, legal marker, flip bit). Selecting a piece typically redraws 3–12 squares instead of all 64; executing a move redraws 4–6 squares.
+- **Opaque palette:** every highlight (`lastMove`, `selected`, `hint`, `check`, `wrong`) uses pre-calculated opaque hex colors to avoid alpha blending and full-canvas clears.
+- **Reusable board controller:** `BoardController` owns selection state, legal-move markers, O(1) promotion detection directly from the cached selection buffer, and `PromoOverlay`, keeping `page/puzzle.js` focused on puzzle flow and ready to share the board UI with future game modes.
+- **Coordinate auto-latch (`lib/touch-mapper.js`):** detects whether `CLICK_UP` reports screen-absolute or canvas-local coordinates on the first unambiguous tap.
+
+### 4. Responsive safe-area layout (`lib/layout.js`, `utils/device-layout.js`)
+
+Square Zepp OS watches reserve a fixed top status bar (`64 px`) and clip screen corners by `rAngle` (`86 px` on `390×450`, `106 px` on `432×514`). `computeLayout()` computes the largest integer square size that fits cleanly between the Top HUD and Bottom HUD while keeping radial clearance from all four rounded corners:
+
+- `square-390` (`390×450`): `304×304` board (`38×38` tiles) at `x=43, y=93`.
+- `square-432` (`432×514`): `360×360` board (`45×45` tiles) at `x=36, y=93`.
+
+Each target bundles its own natively sized PNG pieces (`assets/<target>/pieces/`), avoiding runtime scaling blur.
+
+### 5. Persistent storage (`lib/progress-utils.js`, `utils/local-storage.js`)
+
+Because Zepp OS keeps `LocalStorage` resident in RAM, puzzle completion is stored as a multi-word bitmask (`5 × 30-bit` positive integers = 150 bits per band) plus a `cursor` per band (~300–450 bytes total for all 1,050 puzzles). Legacy V1 (single 30-bit integer) and V2 (extra `cleanMask` field) payloads migrate automatically to V3 on load without losing solved puzzles.
+
+Settings (`language` and `vibration`) share the same `LocalStorage` singleton (`utils/local-storage.js`) under `chess_settings_v1`.
+
+### 6. Display guard & physical buttons
+
+- `utils/display-guard.js` extends screen wake time to 60 s, pauses wrist-drop sleep, and enables wake-up relaunch while on the board screen, resetting everything in `onDestroy()`.
+- Physical keys are handled via `@zos/interaction` `onKey` with full touch equivalents on screen.
+
+### 7. Extension path for online features
+
+Zepp OS watch pages cannot open HTTP connections directly. Any future online integration (such as Lichess bots or correspondence games) runs through:
+- `setting/index.js` — phone-side settings screen inside the Zepp app for account credentials (`settingsStorage`, never sent to the watch).
+- `app-side/index.js` — Side Service running inside the Zepp app making finite REST requests (`fetch`, since Zepp OS does not support streaming NDJSON) and communicating with the watch over BLE (`@zeppos/zml`).
