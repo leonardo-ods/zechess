@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   version: 1,
   language: DEFAULT_LANG,
   vibration: true,
+  confirmCorrMove: true,
 })
 
 export function createDefaultSettings() {
@@ -20,6 +21,7 @@ export function createDefaultSettings() {
     version: 1,
     language: DEFAULT_LANG,
     vibration: true,
+    confirmCorrMove: true,
   }
 }
 
@@ -53,6 +55,14 @@ export function normalizeSettings(raw) {
     base.vibration = false
   } else if (parsed.vibration === 1 || parsed.vibration === 'true') {
     base.vibration = true
+  }
+
+  if (typeof parsed.confirmCorrMove === 'boolean') {
+    base.confirmCorrMove = parsed.confirmCorrMove
+  } else if (parsed.confirmCorrMove === 0 || parsed.confirmCorrMove === 'false') {
+    base.confirmCorrMove = false
+  } else if (parsed.confirmCorrMove === 1 || parsed.confirmCorrMove === 'true') {
+    base.confirmCorrMove = true
   }
 
   return base
@@ -103,6 +113,10 @@ export function createSettingsStore(storage, storageKey = SETTINGS_STORAGE_KEY) 
         patch && Object.prototype.hasOwnProperty.call(patch, 'vibration')
           ? patch.vibration
           : current.vibration,
+      confirmCorrMove:
+        patch && Object.prototype.hasOwnProperty.call(patch, 'confirmCorrMove')
+          ? patch.confirmCorrMove
+          : current.confirmCorrMove,
     }
     return save(merged)
   }
@@ -120,6 +134,15 @@ export function createSettingsStore(storage, storageKey = SETTINGS_STORAGE_KEY) 
     return setVibration(!current.vibration)
   }
 
+  function setConfirmCorrMove(enabled) {
+    return update({ confirmCorrMove: !!enabled })
+  }
+
+  function toggleConfirmCorrMove() {
+    const current = load()
+    return setConfirmCorrMove(!current.confirmCorrMove)
+  }
+
   return {
     load,
     save,
@@ -127,5 +150,7 @@ export function createSettingsStore(storage, storageKey = SETTINGS_STORAGE_KEY) 
     setLanguage,
     setVibration,
     toggleVibration,
+    setConfirmCorrMove,
+    toggleConfirmCorrMove,
   }
 }

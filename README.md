@@ -6,9 +6,9 @@
 
 ## English
 
-An open-source, 100% offline chess puzzles miniapp for **Amazfit smartwatches** with square or rectangular screens (Zepp OS 3.5+ / `API_LEVEL 3.6+`).
+An open-source, offline-first chess miniapp for **Amazfit smartwatches** with square or rectangular screens (Zepp OS 3.5+ / `API_LEVEL 3.6+`).
 
-It packs 1,050 tactical puzzles split into 7 rating bands, a custom JavaScript chess engine, original vector pieces rendered at each watch's native tile size, and full English/Portuguese support — no phone or internet required.
+It packs 1,050 tactical puzzles split into 7 rating bands, an offline PeSTO bot (Easy/Medium/Hard) with auto-save, a custom JavaScript chess engine, original vector pieces rendered at each watch's native tile size, optional Lichess support (Stockfish 1–8 and Correspondence 1–7 days) through the Zepp app, and full English/Portuguese UI.
 
 See [`apps/chess/README.md`](./apps/chess/README.md) for supported models, build instructions, and technical documentation.
 
@@ -31,9 +31,9 @@ The offline puzzles in `apps/chess/assets/puzzles/` are curated from the Lichess
 
 ## Português
 
-Um miniapp open-source de puzzles de xadrez 100% offline para **smartwatches Amazfit** com tela quadrada ou retangular (Zepp OS 3.5+ / `API_LEVEL 3.6+`).
+Um miniapp open-source de xadrez offline-first para **smartwatches Amazfit** com tela quadrada ou retangular (Zepp OS 3.5+ / `API_LEVEL 3.6+`).
 
-Traz 1.050 puzzles táticos divididos em 7 faixas de rating, motor de regras próprio em JavaScript, peças originais renderizadas no tamanho nativo de cada tela e interface em inglês e português — sem precisar de celular nem internet.
+Traz 1.050 puzzles táticos divididos em 7 faixas de rating, bot offline (Fácil/Médio/Difícil) com salvamento automático, motor de regras próprio em JavaScript, peças originais renderizadas no tamanho nativo de cada tela, integração opcional com Lichess (Stockfish 1–8 e Correspondência 1–7 dias) pelo app Zepp e interface em inglês e português.
 
 Veja [`apps/chess/README.md`](./apps/chess/README.md) para modelos suportados, instruções de build e documentação técnica.
 

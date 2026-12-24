@@ -6,12 +6,13 @@
 
 ## English
 
-An offline tactical chess puzzles miniapp for Amazfit smartwatches running Zepp OS 3.5+ (`API_LEVEL 3.6+`). No companion app, no login, no internet required.
+An offline-first chess miniapp for Amazfit smartwatches running Zepp OS 3.5+ (`API_LEVEL 3.6+`). Puzzles and the local bot work with no companion app, no login, and no internet; optional Lichess integration adds Stockfish (1–8) and Correspondence (1–7 days) through the Zepp mobile app.
 
 ### Features
 
 - **1,050 curated puzzles** split across 7 rating bands (`800` to `2000+`, 150 per band), loaded one band at a time (~20 KB) to keep watch RAM usage low.
 - **Offline Bot (Easy / Medium / Hard):** local PeSTO Alpha-Beta AI (~600 / ~1000 / ~1400–1500 Elo) with a compact 75-position opening book, non-blocking time-sliced search, Undo, and automatic save/resume across sessions (`< 300` bytes).
+- **Optional Lichess (via Zepp app):** link a Personal Access Token (`board:play`, `challenge:write`) inside the Zepp mobile app Settings (token never leaves the phone) to list active games, play **Stockfish (1–8)**, or play **Correspondence (1–7 days)** with move confirmation on by default.
 - **Custom rules engine** in plain JavaScript (`lib/chess-engine.js`) with zero dependencies: FEN, UCI, castling, en passant, promotions, check/mate/stalemate, draw rules, and alternative checkmate acceptance.
 - **Crisp single-canvas board** with dirty-square redraws and 12 original pieces rendered at each target's exact tile size (`38×38` or `45×45`).
 - **Tap-to-move controls** plus physical button support, progressive hints, pawn promotion picker, vibration toggle, and **English / Portuguese** UI.
@@ -82,12 +83,13 @@ MIT License — see [`LICENSE`](../../LICENSE). Puzzles are derived from the Lic
 
 ## Português
 
-Miniapp offline de puzzles táticos de xadrez para smartwatches Amazfit com Zepp OS 3.5+ (`API_LEVEL 3.6+`). Não precisa de app companion, login ou internet.
+Miniapp de xadrez offline-first para smartwatches Amazfit com Zepp OS 3.5+ (`API_LEVEL 3.6+`). Puzzles e bot local funcionam sem app companion, login ou internet; a integração opcional com Lichess adiciona Stockfish (1–8) e Correspondência (1–7 dias) pelo próprio app Zepp.
 
 ### Recursos
 
 - **1.050 puzzles curados** em 7 faixas de rating (`800` até `2000+`, 150 por faixa), carregando apenas 1 faixa por vez (~20 KB) para economizar RAM no relógio.
 - **Bot Offline (Fácil / Médio / Difícil):** IA local Alpha-Beta com avaliação PeSTO (~600 / ~1000 / ~1400–1500 Elo), livro compacto de 75 posições de abertura, busca fatiada sem travar a tela, Desfazer e salvamento automático para retomar depois (`< 300` bytes).
+- **Lichess Opcional (via app Zepp):** conecte um Personal Access Token (`board:play`, `challenge:write`) nas configurações do zELO64 dentro do app Zepp (o token nunca sai do celular) para listar partidas ativas, jogar contra o **Stockfish (1–8)** ou por **Correspondência (1–7 dias)** com confirmação de lance ativada por padrão.
 - **Motor de regras próprio** em JavaScript puro (`lib/chess-engine.js`), sem dependências: FEN, UCI, roque, en passant, promoções, xeque/mate/afogamento, regras de empate e aceitação de mate alternativo.
 - **Tabuleiro em canvas único** com redesenho apenas das casas alteradas (*dirty squares*) e 12 peças originais geradas no tamanho exato da casa de cada tela (`38×38` ou `45×45`).
 - **Controle por toque** (seleciona peça → toca destino) e botões físicos, dicas progressivas, seletor de promoção, opção de vibração e interface em **inglês e português**.

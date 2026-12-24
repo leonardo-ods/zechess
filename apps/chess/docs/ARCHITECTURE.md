@@ -22,6 +22,10 @@ apps/chess/
 │   ├── game-session.js       # Full-game state machine (draws, undo, <300B auto-save)
 │   ├── bot-engine.js         # Time-sliced Alpha-Beta AI (PeSTO, Zobrist, lazy 64KB TT)
 │   ├── opening-book.js       # Compact micro opening book (75 positions, up to 6 plies)
+│   ├── lichess-client.js     # Finite REST Lichess client (1-at-a-time queue, 429 backoff)
+│   ├── lichess-side.js       # Side Service request router & Settings App trigger logic
+│   ├── lichess-settings.js   # Phone Settings App EN/PT copy & token helpers
+│   ├── lichess-watch.js      # Watch-side Lichess formatting, error mapping & status map
 │   ├── puzzle-session.js     # Puzzle state machine + snapshot/restore across Settings
 │   ├── progress-utils.js     # Multi-word 30-bit bitmask store + lossless V1/V2 -> V3 migration
 │   ├── settings-utils.js     # Settings normalization and storage-agnostic store
@@ -40,19 +44,24 @@ apps/chess/
 │   ├── local-storage.js      # Shared @zos/storage LocalStorage singleton with fallback
 │   ├── storage.js            # Progress store adapter
 │   ├── game-storage.js       # Persistent offline bot game store adapter
+│   ├── lichess-bridge.js     # Watch-side @zeppos/zml request wrapper
 │   ├── settings.js           # Settings store adapter
 │   ├── haptics.js            # Defensive @zos/sensor Vibrator wrapper
 │   ├── display-guard.js      # Keeps screen awake during play; cleans up onDestroy
 │   └── perf-monitor.js       # Safe @zos/app getPerformance('memory') & disk wrapper
 ├── page/
-│   ├── index.js              # Non-scrolling Home Hub (Puzzles, vs Bot, Settings)
+│   ├── index.js              # Non-scrolling Home Hub (Puzzles, vs Bot, Lichess, Settings)
 │   ├── puzzles-menu.js       # Puzzles submenu (Continue + 7 rating bands)
 │   ├── puzzle.js             # Puzzle screen (HUD, BoardController, Quick Menu, onKey)
 │   ├── bot-setup.js          # Offline Bot setup (Continue saved, level, color)
-│   ├── game.js               # Unified full-game screen (Offline Bot; Lichess in Phase 2)
-│   └── settings.js           # Settings screen (vibration toggle, language selector)
+│   ├── lichess.js            # Optional Lichess menu (Active Games, setup guidance)
+│   ├── lichess-new.js        # New vs Stockfish (1-8) or Correspondence (1-7d)
+│   ├── game.js               # Unified full-game screen (Offline Bot + Lichess)
+│   └── settings.js           # Settings screen (vibration, corr confirm, language)
 ├── app-side/
-│   └── index.js              # Offline Side Service stub (entry point for future phone sync)
+│   └── index.js              # Phone Side Service (@zeppos/zml/base-side + Lichess REST)
+├── setting/
+│   └── index.js              # Phone Settings App (PAT input, scopes link, connection test)
 ├── assets/
 │   ├── pieces/               # Canonical 38x38 PNG pieces
 │   ├── puzzles/              # Canonical 7 band JSON files (1,050 puzzles)
@@ -121,8 +130,10 @@ Settings (`language` and `vibration`) share the same `LocalStorage` singleton (`
 - `utils/display-guard.js` extends screen wake time to 60 s, pauses wrist-drop sleep, and enables wake-up relaunch while on the board screen, resetting everything in `onDestroy()`.
 - Physical keys are handled via `@zos/interaction` `onKey` with full touch equivalents on screen.
 
-### 8. Extension path for online features
+### 8. Optional Lichess integration (`setting/`, `app-side/`, `lib/lichess-*.js`)
 
-Zepp OS watch pages cannot open HTTP connections directly. Any future online integration (such as Lichess bots or correspondence games) runs through:
-- `setting/index.js` — phone-side settings screen inside the Zepp app for account credentials (`settingsStorage`, never sent to the watch).
-- `app-side/index.js` — Side Service running inside the Zepp app making finite REST requests (`fetch`, since Zepp OS does not support streaming NDJSON) and communicating with the watch over BLE (`@zeppos/zml`).
+Zepp OS watch pages cannot open HTTP connections directly, and the Side Service `fetch()` does not support streaming NDJSON. Online play is strictly scoped to **Stockfish AI (levels 1–8)** and **Correspondence (1–7 days)**:
+
+- **Phone Settings App (`setting/index.js`):** stores a Personal Access Token (`board:play` and `challenge:write` scopes only) in phone `settingsStorage`. Tokens never leave the phone and are never sent to the watch.
+- **Side Service (`app-side/index.js` + `lib/lichess-client.js` + `lib/lichess-side.js`):** uses `@zeppos/zml/base-side` to handle watch BLE requests and Settings App connection tests through finite REST endpoints (`GET /api/account`, `GET /api/account/playing`, `GET /game/export/{id}`, `POST /api/challenge/ai`, `POST /api/board/seek`, `/move`, `/takeback/yes`, `/resign`, `/abort`). Enforces a strict 1-at-a-time sequential queue and a 60s pause on HTTP `429`. Active-games responses are filtered to `standard` correspondence/AI games, sorted with your turn first, capped to 12–15 items, and compacted under ~2 KB.
+- **Watch screens (`page/lichess.js`, `page/lichess-new.js`, `page/game.js`, `utils/lichess-bridge.js`):** `BaseApp` initializes ZML without forcing a Bluetooth handshake on launch, so offline puzzles and local bot play work identically with Bluetooth off. Correspondence games default to move confirmation (toggleable as `confirmCorrMove` in Settings) and sync on open/manual refresh; Stockfish games send moves directly and poll every ~2.5s only while waiting for the engine.

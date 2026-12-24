@@ -33,7 +33,9 @@
             "page/puzzle",
             "page/settings",
             "page/bot-setup",
-            "page/game"
+            "page/game",
+            "page/lichess",
+            "page/lichess-new"
           ]
         },
         "app-side": {
@@ -100,7 +102,9 @@
             "page/puzzle",
             "page/settings",
             "page/bot-setup",
-            "page/game"
+            "page/game",
+            "page/lichess",
+            "page/lichess-new"
           ]
         },
         "app-side": {

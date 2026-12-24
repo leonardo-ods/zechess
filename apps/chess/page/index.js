@@ -4,6 +4,7 @@
  * Clean, non-scrolling entry point:
  * - Puzzles (shows total solved count)
  * - Play vs Bot (shows resume indicator when an unfinished game is saved)
+ * - Lichess (optional Stockfish & Correspondence via Zepp phone app)
  * - Settings
  */
 
@@ -112,7 +113,24 @@ Page({
       },
     })
 
-    // 3. Settings CTA
+    // 3. Lichess CTA (optional online Stockfish & Correspondence)
+    createWidget(widget.BUTTON, {
+      x: H.lichessBtn.x,
+      y: H.lichessBtn.y,
+      w: H.lichessBtn.w,
+      h: H.lichessBtn.h,
+      radius: H.lichessBtn.radius,
+      normal_color: COLORS.HUD_CARD,
+      press_color: COLORS.HUD_CARD_PRESS,
+      color: COLORS.TEXT_PRIMARY,
+      text_size: 20,
+      text: t(lang, 'hub.lichessBtn'),
+      click_func: () => {
+        push({ url: 'page/lichess' })
+      },
+    })
+
+    // 4. Settings CTA
     createWidget(widget.BUTTON, {
       x: H.settingsBtn.x,
       y: H.settingsBtn.y,

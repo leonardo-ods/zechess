@@ -1,11 +1,11 @@
 /**
- * Settings Screen — Amazfit Bip 6 (390x450, rAngle = 86, status bar = 64).
+ * Settings Screen — Amazfit Bip 6 / square Zepp OS watches.
  *
- * Touch-friendly single-screen layout kept strictly below the 64 px Zepp OS
- * status bar and well inside the Bip 6 rounded corner safe area:
- *   - Vibration toggle (ON / OFF), persisted in @zos/storage
- *   - Language selector (English default / Português), persisted in @zos/storage
- *   - Back button + physical back button (@zos/interaction onKey)
+ * Single-screen layout strictly below the 64 px status bar and inside safe area:
+ *   - Vibration toggle (ON / OFF)
+ *   - Correspondence move confirmation toggle (ON / OFF, default ON)
+ *   - Language selector (English / Português) side-by-side
+ *   - Back button + physical back key
  */
 
 import { createWidget, widget, align, text_style, prop } from '@zos/ui'
@@ -22,7 +22,12 @@ import {
 import { COLORS } from '../shared/constants.js'
 import { t } from '../lib/i18n.js'
 import { getRuntimeLayout } from '../utils/device-layout.js'
-import { loadSettings, setLanguage, setVibration } from '../utils/settings.js'
+import {
+  loadSettings,
+  setLanguage,
+  setVibration,
+  setConfirmCorrMove,
+} from '../utils/settings.js'
 import { createHaptics } from '../utils/haptics.js'
 
 Page({
@@ -51,9 +56,9 @@ Page({
       x: L.hudSafeX,
       y: S.titleY,
       w: L.hudSafeW,
-      h: 30,
+      h: 28,
       text: t(lang, 'settings.title'),
-      text_size: 23,
+      text_size: 22,
       color: COLORS.TEXT_PRIMARY,
       align_h: align.CENTER_H,
       align_v: align.CENTER_V,
@@ -65,9 +70,9 @@ Page({
       x: L.hudSafeX,
       y: S.vibLabelY,
       w: L.hudSafeW,
-      h: 20,
+      h: 18,
       text: t(lang, 'settings.vibrationLabel'),
-      text_size: 14,
+      text_size: 13,
       color: COLORS.TEXT_MUTED,
       align_h: align.LEFT,
       align_v: align.CENTER_V,
@@ -83,7 +88,7 @@ Page({
       normal_color: this._settings.vibration ? COLORS.ACCENT_GREEN : COLORS.HUD_CARD,
       press_color: this._settings.vibration ? COLORS.ACCENT_GREEN_PRESS : COLORS.HUD_CARD_PRESS,
       color: COLORS.TEXT_PRIMARY,
-      text_size: 19,
+      text_size: 18,
       text: t(
         lang,
         this._settings.vibration ? 'settings.vibrationOn' : 'settings.vibrationOff'
@@ -98,14 +103,52 @@ Page({
       },
     })
 
-    // Section 2: Language
+    // Section 2: Correspondence move confirmation
+    this._corrLabel = createWidget(widget.TEXT, {
+      x: L.hudSafeX,
+      y: S.corrLabelY,
+      w: L.hudSafeW,
+      h: 18,
+      text: t(lang, 'settings.confirmCorrLabel'),
+      text_size: 13,
+      color: COLORS.TEXT_MUTED,
+      align_h: align.LEFT,
+      align_v: align.CENTER_V,
+      text_style: text_style.NONE,
+    })
+
+    this._corrBtn = createWidget(widget.BUTTON, {
+      x: S.corrBtn.x,
+      y: S.corrBtn.y,
+      w: S.corrBtn.w,
+      h: S.corrBtn.h,
+      radius: S.corrBtn.radius,
+      normal_color: this._settings.confirmCorrMove ? COLORS.ACCENT_GREEN : COLORS.HUD_CARD,
+      press_color: this._settings.confirmCorrMove
+        ? COLORS.ACCENT_GREEN_PRESS
+        : COLORS.HUD_CARD_PRESS,
+      color: COLORS.TEXT_PRIMARY,
+      text_size: 17,
+      text: t(
+        lang,
+        this._settings.confirmCorrMove ? 'settings.confirmCorrOn' : 'settings.confirmCorrOff'
+      ),
+      click_func: () => {
+        const nextEnabled = !this._settings.confirmCorrMove
+        this._settings = setConfirmCorrMove(nextEnabled)
+        this._refreshUI()
+        this._haptics.trigger(false, this._settings.vibration)
+      },
+    })
+
+    // Section 3: Language (side-by-side)
     this._langLabel = createWidget(widget.TEXT, {
       x: L.hudSafeX,
       y: S.langLabelY,
       w: L.hudSafeW,
-      h: 20,
+      h: 18,
       text: t(lang, 'settings.languageLabel'),
-      text_size: 14,
+      text_size: 13,
       color: COLORS.TEXT_MUTED,
       align_h: align.LEFT,
       align_v: align.CENTER_V,
@@ -121,8 +164,8 @@ Page({
       normal_color: lang === 'en' ? COLORS.ACCENT_GREEN : COLORS.HUD_CARD,
       press_color: lang === 'en' ? COLORS.ACCENT_GREEN_PRESS : COLORS.HUD_CARD_PRESS,
       color: COLORS.TEXT_PRIMARY,
-      text_size: 19,
-      text: t(lang, lang === 'en' ? 'settings.langEnActive' : 'settings.langEn'),
+      text_size: 17,
+      text: t(lang, 'settings.langEn'),
       click_func: () => {
         if (this._settings.language === 'en') return
         this._settings = setLanguage('en')
@@ -140,8 +183,8 @@ Page({
       normal_color: lang === 'pt' ? COLORS.ACCENT_GREEN : COLORS.HUD_CARD,
       press_color: lang === 'pt' ? COLORS.ACCENT_GREEN_PRESS : COLORS.HUD_CARD_PRESS,
       color: COLORS.TEXT_PRIMARY,
-      text_size: 19,
-      text: t(lang, lang === 'pt' ? 'settings.langPtActive' : 'settings.langPt'),
+      text_size: 17,
+      text: t(lang, 'settings.langPt'),
       click_func: () => {
         if (this._settings.language === 'pt') return
         this._settings = setLanguage('pt')
@@ -174,9 +217,11 @@ Page({
     const S = this._layout.settings
     const lang = this._settings.language
     const vibOn = this._settings.vibration
+    const corrOn = this._settings.confirmCorrMove
 
     this._titleText.setProperty(prop.TEXT, t(lang, 'settings.title'))
     this._vibLabel.setProperty(prop.TEXT, t(lang, 'settings.vibrationLabel'))
+    this._corrLabel.setProperty(prop.TEXT, t(lang, 'settings.confirmCorrLabel'))
     this._langLabel.setProperty(prop.TEXT, t(lang, 'settings.languageLabel'))
 
     this._vibBtn.setProperty(prop.MORE, {
@@ -190,6 +235,17 @@ Page({
       text: t(lang, vibOn ? 'settings.vibrationOn' : 'settings.vibrationOff'),
     })
 
+    this._corrBtn.setProperty(prop.MORE, {
+      x: S.corrBtn.x,
+      y: S.corrBtn.y,
+      w: S.corrBtn.w,
+      h: S.corrBtn.h,
+      radius: S.corrBtn.radius,
+      normal_color: corrOn ? COLORS.ACCENT_GREEN : COLORS.HUD_CARD,
+      press_color: corrOn ? COLORS.ACCENT_GREEN_PRESS : COLORS.HUD_CARD_PRESS,
+      text: t(lang, corrOn ? 'settings.confirmCorrOn' : 'settings.confirmCorrOff'),
+    })
+
     this._enBtn.setProperty(prop.MORE, {
       x: S.enBtn.x,
       y: S.enBtn.y,
@@ -198,7 +254,7 @@ Page({
       radius: S.enBtn.radius,
       normal_color: lang === 'en' ? COLORS.ACCENT_GREEN : COLORS.HUD_CARD,
       press_color: lang === 'en' ? COLORS.ACCENT_GREEN_PRESS : COLORS.HUD_CARD_PRESS,
-      text: t(lang, lang === 'en' ? 'settings.langEnActive' : 'settings.langEn'),
+      text: t(lang, 'settings.langEn'),
     })
 
     this._ptBtn.setProperty(prop.MORE, {
@@ -209,7 +265,7 @@ Page({
       radius: S.ptBtn.radius,
       normal_color: lang === 'pt' ? COLORS.ACCENT_GREEN : COLORS.HUD_CARD,
       press_color: lang === 'pt' ? COLORS.ACCENT_GREEN_PRESS : COLORS.HUD_CARD_PRESS,
-      text: t(lang, lang === 'pt' ? 'settings.langPtActive' : 'settings.langPt'),
+      text: t(lang, 'settings.langPt'),
     })
 
     this._backBtn.setProperty(prop.MORE, {

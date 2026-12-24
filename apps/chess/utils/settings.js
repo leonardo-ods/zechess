@@ -4,6 +4,7 @@
  * Persists:
  *   - language: 'en' (default) | 'pt'
  *   - vibration: true (default) | false
+ *   - confirmCorrMove: true (default) | false
  */
 
 import { createSettingsStore } from '../lib/settings-utils.js'
@@ -39,4 +40,12 @@ export function setVibration(enabled) {
 
 export function toggleVibration() {
   return getStore().toggleVibration()
+}
+
+export function setConfirmCorrMove(enabled) {
+  return getStore().setConfirmCorrMove(enabled)
+}
+
+export function toggleConfirmCorrMove() {
+  return getStore().toggleConfirmCorrMove()
 }
