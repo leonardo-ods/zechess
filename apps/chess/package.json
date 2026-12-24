@@ -18,6 +18,6 @@
     "@zeppos/zpm": "^3.5.0"
   },
   "dependencies": {
-    "@zeppos/zml": "^0.0.50"
+    "@zeppos/zml": "0.0.43"
   }
 }
