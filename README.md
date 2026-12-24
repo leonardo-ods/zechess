@@ -2,6 +2,21 @@
 
 [English](#english) · [Português](#português)
 
+<table>
+  <tr>
+    <td align="center"><img src="./docs/screenshots/home.png" width="160" alt="Home Hub" /><br /><sub>Home Hub</sub></td>
+    <td align="center"><img src="./docs/screenshots/puzzle.png" width="160" alt="Offline Puzzles" /><br /><sub>Offline Puzzles</sub></td>
+    <td align="center"><img src="./docs/screenshots/bot-game.png" width="160" alt="Offline Bot" /><br /><sub>Offline Bot</sub></td>
+    <td align="center"><img src="./docs/screenshots/lichess-game.png" width="160" alt="Lichess Game" /><br /><sub>Lichess (Stockfish)</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="./docs/screenshots/puzzles-menu.png" width="160" alt="Rating Bands" /><br /><sub>Rating Bands</sub></td>
+    <td align="center"><img src="./docs/screenshots/bot-setup.png" width="160" alt="Bot Setup" /><br /><sub>Play vs Bot</sub></td>
+    <td align="center"><img src="./docs/screenshots/lichess-corr.png" width="160" alt="Correspondence Setup" /><br /><sub>Correspondence (1–7d)</sub></td>
+    <td align="center"><img src="./docs/screenshots/settings.png" width="160" alt="Settings" /><br /><sub>Settings (EN / PT)</sub></td>
+  </tr>
+</table>
+
 ---
 
 ## English
