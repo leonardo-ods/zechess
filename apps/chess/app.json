@@ -29,6 +29,7 @@
         "page": {
           "pages": [
             "page/index",
+            "page/puzzles-menu",
             "page/puzzle",
             "page/settings",
             "page/bot-setup",
@@ -92,6 +93,7 @@
         "page": {
           "pages": [
             "page/index",
+            "page/puzzles-menu",
             "page/puzzle",
             "page/settings",
             "page/bot-setup",

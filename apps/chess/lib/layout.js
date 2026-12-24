@@ -368,7 +368,18 @@ export function computeLayout(input = {}) {
     radius: 13,
   }
 
-  // Home screen vertical layout
+  // Home Hub screen (non-scrolling 3-button hub; leaves room for Lichess in Phase 2)
+  const hubTitleY = headerY
+  const hubSubtitleY = headerY + 32
+  const hubBtnH = 62
+  const hubBtnGap = 14
+  const hubFirstBtnY = headerY + 68
+  const hubPuzzlesBtn = { x: cardX, y: hubFirstBtnY, w: cardW, h: hubBtnH, radius: 14 }
+  const hubBotBtn = { x: cardX, y: hubFirstBtnY + (hubBtnH + hubBtnGap), w: cardW, h: hubBtnH, radius: 14 }
+  const hubSettingsBtn = { x: cardX, y: hubFirstBtnY + 2 * (hubBtnH + hubBtnGap), w: cardW, h: hubBtnH, radius: 14 }
+  const hubFooterY = hubSettingsBtn.y + hubBtnH + 24
+
+  // Home screen vertical layout (kept for Puzzles submenu list)
   const homeTitleY = headerY
   const homeSubtitleY = homeTitleY + 32
   const homeContinueY = homeSubtitleY + 30
@@ -484,6 +495,15 @@ export function computeLayout(input = {}) {
       rowRadius: 12,
       startBtn: botStartBtn,
       backBtn: botBackBtn,
+    },
+
+    hub: {
+      titleY: hubTitleY,
+      subtitleY: hubSubtitleY,
+      puzzlesBtn: hubPuzzlesBtn,
+      botBtn: hubBotBtn,
+      settingsBtn: hubSettingsBtn,
+      footerY: hubFooterY,
     },
 
     home: {
