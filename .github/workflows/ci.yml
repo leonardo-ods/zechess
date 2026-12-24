@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests & Syntax
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check JS syntax, relative imports, and app.json
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const { execFileSync } = require("child_process");
+
+            const root = path.resolve("apps/chess");
+            JSON.parse(fs.readFileSync(path.join(root, "app.json"), "utf8"));
+
+            function walk(dir, out = []) {
+              for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+                if (e.name === "node_modules" || e.name === "dist" || e.name.startsWith(".")) continue;
+                const full = path.join(dir, e.name);
+                if (e.isDirectory()) walk(full, out);
+                else if (e.name.endsWith(".js") || e.name.endsWith(".mjs")) out.push(full);
+              }
+              return out;
+            }
+
+            const files = walk(root);
+            for (const f of files) {
+              execFileSync("node", ["--check", f], { stdio: "pipe" });
+              const src = fs.readFileSync(f, "utf8");
+              const re = /from\s+["\x27](\.[^"\x27]+)["\x27]/g;
+              let m;
+              while ((m = re.exec(src))) {
+                const target = path.resolve(path.dirname(f), m[1]);
+                if (!fs.existsSync(target)) {
+                  throw new Error(`Broken relative import in ${f}: ${m[1]}`);
+                }
+              }
+            }
+            console.log(`Checked ${files.length} JS/MJS files and app.json.`);
+          '
+
+      - name: Run unit tests
+        working-directory: apps/chess
+        run: npm test
