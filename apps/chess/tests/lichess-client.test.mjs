@@ -198,7 +198,7 @@ test('LichessClient builds valid endpoints for AI, Correspondence seek, moves, t
   let activePayload = []
 
   const client = new LichessClient({
-    getToken: () => 'Bearer lip_token123',
+    getToken: () => '  Bearer lip_token123  ',
     fetchImpl: async (opts) => {
       seen.push(opts)
       assert.equal(opts.headers.Authorization, 'Bearer lip_token123')

@@ -185,7 +185,7 @@ export class LichessClient {
   _request({ path, method = 'GET', headers, body }) {
     return this._enqueue(async () => {
       const tokenRaw = typeof this._getToken === 'function' ? this._getToken() : ''
-      const token = String(tokenRaw || '').replace(/^Bearer\s+/i, '').trim()
+      const token = String(tokenRaw || '').trim().replace(/^Bearer\s+/i, '').trim()
       if (!token) {
         return { ok: false, code: 'NO_TOKEN' }
       }
