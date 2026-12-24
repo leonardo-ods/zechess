@@ -348,6 +348,26 @@ export function computeLayout(input = {}) {
         radius: 14,
       }
 
+  // Bot setup screen (strictly below status bar, safe corner clearance)
+  const botContinueBtn = { x: cardX, y: headerY + 34, w: cardW, h: 46, radius: 13 }
+  const botLevelLabelY = botContinueBtn.y + botContinueBtn.h + 6
+  const botLevelRowY = botLevelLabelY + 20
+  const botColorLabelY = botLevelRowY + 44 + 6
+  const botColorRowY = botColorLabelY + 20
+  const botRowGap = 8
+  const botRowBtnW = Math.floor((cardW - botRowGap * 2) / 3)
+  const botRowStartX = cardX + Math.floor((cardW - (botRowBtnW * 3 + botRowGap * 2)) / 2)
+  const botRowStep = botRowBtnW + botRowGap
+  const botStartBtn = { x: cardX, y: botColorRowY + 44 + 14, w: cardW, h: 50, radius: 14 }
+  const botBackBtnW = Math.min(220, cardW - 80)
+  const botBackBtn = {
+    x: Math.floor((width - botBackBtnW) / 2),
+    y: botStartBtn.y + botStartBtn.h + 12,
+    w: botBackBtnW,
+    h: 44,
+    radius: 13,
+  }
+
   // Home screen vertical layout
   const homeTitleY = headerY
   const homeSubtitleY = homeTitleY + 32
@@ -448,6 +468,22 @@ export function computeLayout(input = {}) {
       enBtn: settingsEnBtn,
       ptBtn: settingsPtBtn,
       backBtn: settingsBackBtn,
+    },
+
+    botSetup: {
+      titleY: headerY,
+      continueBtn: botContinueBtn,
+      levelLabelY: botLevelLabelY,
+      levelRowY: botLevelRowY,
+      colorLabelY: botColorLabelY,
+      colorRowY: botColorRowY,
+      rowBtnH: 44,
+      rowBtnW: botRowBtnW,
+      rowStartX: botRowStartX,
+      rowStep: botRowStep,
+      rowRadius: 12,
+      startBtn: botStartBtn,
+      backBtn: botBackBtn,
     },
 
     home: {
