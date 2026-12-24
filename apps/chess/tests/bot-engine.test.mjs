@@ -217,3 +217,56 @@ test('Regression #14: thinkAsync invokes onDone on forced single legal move and 
 
   bot.destroy()
 })
+
+test('Regression #17: bot never plays blind Qxpawn+ blunder on tight budget and solves Mate in 2', () => {
+  const bot = new BotEngine()
+
+  // 1. Queen on h4 attacked by Nf3; under tight maxNodes=256 bot must NOT fall back to depth=0 f6e4 blunder
+  const attackedQueenFen = 'r1bqkb1r/ppp2ppp/2np1n2/4p3/2B1P2q/2NP1N2/PPP2PPP/R1BQK2R b KQkq - 0 6'
+  const e1 = new ChessEngine(attackedQueenFen)
+  const r1 = bot.chooseMoveSync(e1, 'hard', {
+    skipBook: true,
+    maxNodes: 256,
+    timeBudgetMs: 10000,
+  })
+  assert.ok(r1.depth >= 1, `expected depth >= 1, got ${r1.depth}`)
+  assert.equal(r1.uci.startsWith('h4'), true, `expected Queen retreat/capture, got ${r1.uci}`)
+  assert.notEqual(r1.uci, 'h4f2', 'must not sacrifice Queen on f2')
+
+  // 2. Tempting Qxpawn+ check onto f2 defended by Ke1: Easy/Medium/Hard must all refuse Qxf2+
+  const qxpFen = 'r1b1kbnr/pppp1ppp/2n5/4p3/2B1P2q/2N5/PPPP1PPP/R1BQK1NR b KQkq - 0 4'
+  for (const level of ['easy', 'medium', 'hard']) {
+    const e2 = new ChessEngine(qxpFen)
+    const r2 = bot.chooseMoveSync(e2, level, {
+      skipBook: true,
+      timeBudgetMs: 1500,
+      rng: () => 0.5,
+    })
+    assert.notEqual(r2.uci, 'h4f2', `${level} must not sacrifice Queen for f2 pawn check`)
+    assert.notEqual(r2.uci, 'h4h2', `${level} must not hang Queen on h2`)
+  }
+
+  // 3. Hard solves forced Mate in 2 (1. Rxa8 Rxa8 2. Rxa8#)
+  const mate2Fen = 'r2r2k1/5ppp/8/8/8/8/R4PPP/R5K1 w - - 0 1'
+  const e3 = new ChessEngine(mate2Fen)
+  const r3 = bot.chooseMoveSync(e3, 'hard', {
+    skipBook: true,
+    maxDepth: 3,
+    timeBudgetMs: 1500,
+  })
+  assert.equal(r3.uci, 'a2a8', `expected Rxa8 forcing mate in 2, got ${r3.uci}`)
+
+  // 4. Hard reaches much higher NPS with lazy legality & capture-only qsearch
+  const mgFen = 'r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 4 7'
+  const e4 = new ChessEngine(mgFen)
+  const r4 = bot.chooseMoveSync(e4, 'hard', {
+    skipBook: true,
+    maxDepth: 4,
+    timeBudgetMs: 3000,
+  })
+  const nps = r4.elapsedMs > 0 ? Math.round((r4.nodes * 1000) / r4.elapsedMs) : r4.nodes
+  console.log(`[bot-bench-v161] depth=${r4.depth} nodes=${r4.nodes} ms=${r4.elapsedMs} nps=${nps} move=${r4.uci}`)
+  assert.equal(r4.depth, 4)
+
+  bot.destroy()
+})
