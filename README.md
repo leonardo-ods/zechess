@@ -34,8 +34,8 @@ ZeChess is not on the Zepp App Store yet, so you can install it directly on your
 
 1. **Clone the repository and install dependencies:**
    ```bash
-   git clone https://github.com/leonardo-ods/zelo64-chess.git
-   cd zelo64-chess/apps/chess
+   git clone https://github.com/leonardo-ods/zechess.git
+   cd zechess/apps/chess
    npm install
    ```
 
@@ -102,8 +102,8 @@ O ZeChess ainda não está na loja Zepp, então dá para instalar direto no rel�
 
 1. **Clone o repositório e instale as dependências:**
    ```bash
-   git clone https://github.com/leonardo-ods/zelo64-chess.git
-   cd zelo64-chess/apps/chess
+   git clone https://github.com/leonardo-ods/zechess.git
+   cd zechess/apps/chess
    npm install
    ```
 
