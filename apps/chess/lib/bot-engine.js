@@ -749,6 +749,8 @@ export class BotEngine {
 
   thinkAsync(engine, level = 'medium', opts = {}) {
     this.cancel()
+    this._cancelled = false
+    this._aborted = false
     const cfg = resolveLevelConfig(level)
     const rng = typeof opts.rng === 'function' ? opts.rng : Math.random
     const sliceMs = typeof opts.sliceMs === 'number' && opts.sliceMs > 0 ? opts.sliceMs : 25

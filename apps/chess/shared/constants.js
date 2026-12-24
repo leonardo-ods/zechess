@@ -14,8 +14,8 @@ import {
   isRectInContentArea,
 } from '../lib/layout.js'
 
-export const APP_VERSION = '1.5.0'
-export const APP_VERSION_SHORT = 'v1.5'
+export const APP_VERSION = '1.6.0'
+export const APP_VERSION_SHORT = 'v1.6'
 
 export const BIP6_LAYOUT = computeLayout({
   width: 390,

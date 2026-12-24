@@ -165,3 +165,55 @@ test('BotEngine preserves engine state on sync abort, async search, cancel, and 
   assert.notEqual(bot._ttKeyHi, null)
   bot.destroy()
 })
+
+test('Regression #14: thinkAsync invokes onDone on forced single legal move and opening book fast-paths', async () => {
+  const bot = new BotEngine()
+
+  // 1. Exact Bip 6 check position: Black Kf8 in check from Qe7+ (protected by Re1) -> only legal move is f8g8
+  const checkFen = 'r1b2k1r/ppp1Qppp/5n2/2nP4/2B4N/1P6/P1PP1PPP/RNb1R1K1 b - - 0 11'
+  const checkEngine = new ChessEngine(checkFen)
+  assert.deepEqual(checkEngine.getLegalUciMoves(), ['f8g8'])
+
+  const forcedRes = await new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('thinkAsync hung on single legal move')), 500)
+    bot.thinkAsync(checkEngine, 'easy', {
+      skipBook: true,
+      onDone: (res) => {
+        clearTimeout(t)
+        resolve(res)
+      },
+    })
+  })
+  assert.equal(forcedRes.uci, 'f8g8')
+  assert.equal(forcedRes.fromBook, false)
+  assert.equal(checkEngine.toFen(), checkFen)
+
+  // 2. Opening book fast-path via thinkAsync (hard always uses book on move 1)
+  const startEngine = new ChessEngine(START_FEN)
+  const bookRes = await new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('thinkAsync hung on opening book fast-path')), 500)
+    bot.thinkAsync(startEngine, 'hard', {
+      rng: () => 0.0,
+      onDone: (res) => {
+        clearTimeout(t)
+        resolve(res)
+      },
+    })
+  })
+  assert.equal(bookRes.fromBook, true)
+  assert.ok(bookRes.move > 0 && startEngine.findLegalMoveUci(bookRes.uci) > 0)
+
+  // 3. Cancellation still suppresses onDone on fast-paths
+  let fired = false
+  bot.thinkAsync(checkEngine, 'easy', {
+    skipBook: true,
+    onDone: () => {
+      fired = true
+    },
+  })
+  bot.cancel()
+  await new Promise((r) => setTimeout(r, 30))
+  assert.equal(fired, false, 'cancel() must still suppress fast-path callback')
+
+  bot.destroy()
+})
