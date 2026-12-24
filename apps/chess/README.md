@@ -11,6 +11,7 @@ An offline tactical chess puzzles miniapp for Amazfit smartwatches running Zepp 
 ### Features
 
 - **1,050 curated puzzles** split across 7 rating bands (`800` to `2000+`, 150 per band), loaded one band at a time (~20 KB) to keep watch RAM usage low.
+- **Offline Bot (Easy / Medium / Hard):** local PeSTO Alpha-Beta AI (~600 / ~1000 / ~1400–1500 Elo) with a compact 75-position opening book, non-blocking time-sliced search, Undo, and automatic save/resume across sessions (`< 300` bytes).
 - **Custom rules engine** in plain JavaScript (`lib/chess-engine.js`) with zero dependencies: FEN, UCI, castling, en passant, promotions, check/mate/stalemate, draw rules, and alternative checkmate acceptance.
 - **Crisp single-canvas board** with dirty-square redraws and 12 original pieces rendered at each target's exact tile size (`38×38` or `45×45`).
 - **Tap-to-move controls** plus physical button support, progressive hints, pawn promotion picker, vibration toggle, and **English / Portuguese** UI.
@@ -86,6 +87,7 @@ Miniapp offline de puzzles táticos de xadrez para smartwatches Amazfit com Zepp
 ### Recursos
 
 - **1.050 puzzles curados** em 7 faixas de rating (`800` até `2000+`, 150 por faixa), carregando apenas 1 faixa por vez (~20 KB) para economizar RAM no relógio.
+- **Bot Offline (Fácil / Médio / Difícil):** IA local Alpha-Beta com avaliação PeSTO (~600 / ~1000 / ~1400–1500 Elo), livro compacto de 75 posições de abertura, busca fatiada sem travar a tela, Desfazer e salvamento automático para retomar depois (`< 300` bytes).
 - **Motor de regras próprio** em JavaScript puro (`lib/chess-engine.js`), sem dependências: FEN, UCI, roque, en passant, promoções, xeque/mate/afogamento, regras de empate e aceitação de mate alternativo.
 - **Tabuleiro em canvas único** com redesenho apenas das casas alteradas (*dirty squares*) e 12 peças originais geradas no tamanho exato da casa de cada tela (`38×38` ou `45×45`).
 - **Controle por toque** (seleciona peça → toca destino) e botões físicos, dicas progressivas, seletor de promoção, opção de vibração e interface em **inglês e português**.

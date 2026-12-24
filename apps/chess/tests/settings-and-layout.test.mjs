@@ -409,3 +409,47 @@ test('botSetup safe-area geometry validates Bip 6 (>= 14px) and multi-screen pro
     checkBotRects(computeLayout(p.input), 10, p.name)
   }
 })
+
+test('hub safe-area geometry validates Bip 6 (>= 14px) and multi-screen profiles (>= 10px)', () => {
+  const bip6 = computeLayout({
+    width: 390,
+    height: 450,
+    screenShape: SCREEN_SHAPE_SQUARE,
+    deviceSource: 9765120,
+  })
+  const checkHubRects = (L, margin, labelPrefix) => {
+    const H = L.hub
+    const rects = [
+      ['title', L.hudSafeX, H.titleY, L.hudSafeW, 30],
+      ['subtitle', L.hudSafeX, H.subtitleY, L.hudSafeW, 22],
+      ['puzzlesBtn', H.puzzlesBtn.x, H.puzzlesBtn.y, H.puzzlesBtn.w, H.puzzlesBtn.h],
+      ['botBtn', H.botBtn.x, H.botBtn.y, H.botBtn.w, H.botBtn.h],
+      ['settingsBtn', H.settingsBtn.x, H.settingsBtn.y, H.settingsBtn.w, H.settingsBtn.h],
+      ['footer', L.hudSafeX, H.footerY, L.hudSafeW, 22],
+    ]
+    for (const [name, x, y, w, h] of rects) {
+      assert.equal(
+        isRectInContentArea(x, y, w, h, L.width, L.height, L.cornerRadius, L.statusBarH, margin),
+        true,
+        `${labelPrefix} hub "${name}" (${x},${y},${w}x${h}) violates safe area (margin=${margin})`
+      )
+    }
+    assert.ok(H.titleY + 30 < H.subtitleY)
+    assert.ok(H.subtitleY + 22 < H.puzzlesBtn.y)
+    assert.ok(H.puzzlesBtn.y + H.puzzlesBtn.h < H.botBtn.y)
+    assert.ok(H.botBtn.y + H.botBtn.h < H.settingsBtn.y)
+    assert.ok(H.settingsBtn.y + H.settingsBtn.h < H.footerY)
+  }
+
+  checkHubRects(bip6, 14, 'Bip 6')
+
+  const profiles = [
+    { name: '368x448', input: { width: 368, height: 448, screenShape: SCREEN_SHAPE_SQUARE, rAngle: 78 } },
+    { name: '432x514 Bip Max', input: { width: 432, height: 514, screenShape: SCREEN_SHAPE_SQUARE, deviceSource: 11206915 } },
+    { name: '454x454', input: { width: 454, height: 454, screenShape: SCREEN_SHAPE_SQUARE, rAngle: 64 } },
+    { name: '480x480', input: { width: 480, height: 480, screenShape: SCREEN_SHAPE_SQUARE, rAngle: 64 } },
+  ]
+  for (const p of profiles) {
+    checkHubRects(computeLayout(p.input), 10, p.name)
+  }
+})

@@ -19,6 +19,9 @@ apps/chess/
 ├── package.json              # Build, preview, test, and asset scripts
 ├── lib/                      # Pure JS (0 Zepp OS deps; runs on QuickJS and Node)
 │   ├── chess-engine.js       # Rules engine (Int8Array board, 32-bit packed moves, draw rules)
+│   ├── game-session.js       # Full-game state machine (draws, undo, <300B auto-save)
+│   ├── bot-engine.js         # Time-sliced Alpha-Beta AI (PeSTO, Zobrist, lazy 64KB TT)
+│   ├── opening-book.js       # Compact micro opening book (75 positions, up to 6 plies)
 │   ├── puzzle-session.js     # Puzzle state machine + snapshot/restore across Settings
 │   ├── progress-utils.js     # Multi-word 30-bit bitmask store + lossless V1/V2 -> V3 migration
 │   ├── settings-utils.js     # Settings normalization and storage-agnostic store
@@ -36,13 +39,17 @@ apps/chess/
 │   ├── device-layout.js      # @zos/device getDeviceInfo() -> lib/layout.js (cached)
 │   ├── local-storage.js      # Shared @zos/storage LocalStorage singleton with fallback
 │   ├── storage.js            # Progress store adapter
+│   ├── game-storage.js       # Persistent offline bot game store adapter
 │   ├── settings.js           # Settings store adapter
 │   ├── haptics.js            # Defensive @zos/sensor Vibrator wrapper
 │   ├── display-guard.js      # Keeps screen awake during play; cleans up onDestroy
 │   └── perf-monitor.js       # Safe @zos/app getPerformance('memory') & disk wrapper
 ├── page/
-│   ├── index.js              # Home screen (Continue, Settings, 7 rating bands)
+│   ├── index.js              # Non-scrolling Home Hub (Puzzles, vs Bot, Settings)
+│   ├── puzzles-menu.js       # Puzzles submenu (Continue + 7 rating bands)
 │   ├── puzzle.js             # Puzzle screen (HUD, BoardController, Quick Menu, onKey)
+│   ├── bot-setup.js          # Offline Bot setup (Continue saved, level, color)
+│   ├── game.js               # Unified full-game screen (Offline Bot; Lichess in Phase 2)
 │   └── settings.js           # Settings screen (vibration toggle, language selector)
 ├── app-side/
 │   └── index.js              # Offline Side Service stub (entry point for future phone sync)
@@ -97,18 +104,24 @@ Square Zepp OS watches reserve a fixed top status bar (`64 px`) and clip screen 
 
 Each target bundles its own natively sized PNG pieces (`assets/<target>/pieces/`), avoiding runtime scaling blur.
 
-### 5. Persistent storage (`lib/progress-utils.js`, `utils/local-storage.js`)
+### 5. Offline Bot & Game Session (`lib/game-session.js`, `lib/bot-engine.js`, `lib/opening-book.js`)
+
+- **`GameSession`:** manages full games (checkmate, stalemate, 50-move, insufficient material, threefold repetition via 32-bit FNV-1a position keys, resign), `undoPlayerTurn()`, and compact serialization (`< 300 bytes`) saved automatically in `LocalStorage` (`chess_bot_game_v1`). Unfinished games survive closing the app or opening Settings and clear automatically when the game ends.
+- **`BotEngine`:** 3 calibrated levels (`easy` ~600, `medium` ~1000, `hard` ~1400–1500) using PeSTO tapered evaluation, deterministic 2×32-bit Zobrist hashing, Negamax Alpha-Beta, MVV-LVA + Killer Moves + PV ordering, Quiescence Search, iterative deepening with time budget, and a lazy 4,096-entry transposition table (~64 KB, freed on `onDestroy()`). Execution is time-sliced via `setTimeout(..., 0)` so QuickJS stays responsive.
+- **`opening-book.js`:** 75 validated classical positions (up to 6 plies) for instant, varied opening play.
+
+### 6. Persistent storage (`lib/progress-utils.js`, `utils/local-storage.js`)
 
 Because Zepp OS keeps `LocalStorage` resident in RAM, puzzle completion is stored as a multi-word bitmask (`5 × 30-bit` positive integers = 150 bits per band) plus a `cursor` per band (~300–450 bytes total for all 1,050 puzzles). Legacy V1 (single 30-bit integer) and V2 (extra `cleanMask` field) payloads migrate automatically to V3 on load without losing solved puzzles.
 
-Settings (`language` and `vibration`) share the same `LocalStorage` singleton (`utils/local-storage.js`) under `chess_settings_v1`.
+Settings (`language` and `vibration`) share the same `LocalStorage` singleton (`utils/local-storage.js`) under `chess_settings_v1`, and the active offline bot game uses `chess_bot_game_v1` via `utils/game-storage.js`.
 
-### 6. Display guard & physical buttons
+### 7. Display guard & physical buttons
 
 - `utils/display-guard.js` extends screen wake time to 60 s, pauses wrist-drop sleep, and enables wake-up relaunch while on the board screen, resetting everything in `onDestroy()`.
 - Physical keys are handled via `@zos/interaction` `onKey` with full touch equivalents on screen.
 
-### 7. Extension path for online features
+### 8. Extension path for online features
 
 Zepp OS watch pages cannot open HTTP connections directly. Any future online integration (such as Lichess bots or correspondence games) runs through:
 - `setting/index.js` — phone-side settings screen inside the Zepp app for account credentials (`settingsStorage`, never sent to the watch).

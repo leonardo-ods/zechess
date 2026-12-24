@@ -21,6 +21,13 @@ export const TRANSLATIONS = {
     'home.bandRowDone': 'Rating {band} · {solved}/{count} OK',
     'home.footer': 'zELO64 · Chess · {version} offline',
 
+    // Home Hub & Puzzles submenu
+    'hub.puzzlesBtn': 'Puzzles · {solved}/{total}',
+    'hub.botBtn': 'Play vs Bot',
+    'hub.botResumeBtn': 'vs Bot · Resume (#{move})',
+    'hub.settingsBtn': 'Settings',
+    'puzzlesMenu.title': 'Puzzles',
+
     // Puzzle screen HUD & statuses
     'puzzle.whiteToPlay': 'White to play',
     'puzzle.blackToPlay': 'Black to play',
@@ -113,6 +120,13 @@ export const TRANSLATIONS = {
     'home.bandRow': 'Rating {band} · {solved}/{count}',
     'home.bandRowDone': 'Rating {band} · {solved}/{count} OK',
     'home.footer': 'zELO64 · Chess · {version} offline',
+
+    // Home Hub & Puzzles submenu
+    'hub.puzzlesBtn': 'Puzzles · {solved}/{total}',
+    'hub.botBtn': 'Jogar vs Bot',
+    'hub.botResumeBtn': 'vs Bot · Retomar (#{move})',
+    'hub.settingsBtn': 'Configurações',
+    'puzzlesMenu.title': 'Puzzles',
 
     // Puzzle screen HUD & statuses
     'puzzle.whiteToPlay': 'Brancas jogam',
