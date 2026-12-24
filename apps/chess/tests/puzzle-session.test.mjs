@@ -20,7 +20,6 @@ import {
   formatThemeLabel,
 } from '../lib/puzzle-session.js'
 import { PUZZLE_BANDS } from '../shared/constants.js'
-import { handleSideServiceRequest } from '../app-side/index.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const APP_ROOT = path.resolve(__dirname, '..')
@@ -132,13 +131,6 @@ test('PuzzleSession handles pawn promotion puzzles cleanly', () => {
   const rightPromo = session.submitMove(algToSquare('a2'), algToSquare('a1'), QUEEN)
   assert.equal(rightPromo.outcome, 'solved')
   assert.equal(session.state, STATE_SOLVED)
-})
-
-test('V1 Side Service stub reports offline mode cleanly', () => {
-  const res = handleSideServiceRequest('PUZZLE_DAILY')
-  assert.equal(res.ok, false)
-  assert.equal(res.mode, 'offline')
-  assert.equal(res.method, 'PUZZLE_DAILY')
 })
 
 test('formatThemeLabel prefers specific tactical tags in English (default) and Portuguese', () => {

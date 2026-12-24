@@ -16,5 +16,8 @@
     "@resvg/resvg-js": "^2.6.2",
     "@zeppos/zeus-cli": "^1.10.3",
     "@zeppos/zpm": "^3.5.0"
+  },
+  "dependencies": {
+    "@zeppos/zml": "^0.0.50"
   }
 }
