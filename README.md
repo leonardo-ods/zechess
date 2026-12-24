@@ -68,6 +68,7 @@ More technical details (tests, builds, asset generation, and device IDs): [`apps
 
 - Source code and procedurally generated piece/icon assets: **MIT License** — see [`LICENSE`](./LICENSE).
 - Tactical puzzles in `apps/chess/assets/puzzles/`: **CC0** (from the Lichess Open Puzzle Database) — see [`apps/chess/docs/ASSETS.md`](./apps/chess/docs/ASSETS.md).
+- Privacy Policy: [`PRIVACY.md`](./PRIVACY.md).
 - ZeChess is an independent open-source hobby project and is not affiliated with, endorsed by, or sponsored by Zepp Health or Lichess.
 
 ---
@@ -136,4 +137,5 @@ Mais detalhes técnicos (testes, build, geração de assets e IDs de dispositivo
 
 - Código-fonte e peças/ícone gerados por código: **Licença MIT** — veja [`LICENSE`](./LICENSE).
 - Puzzles táticos em `apps/chess/assets/puzzles/`: **CC0** (Lichess Open Puzzle Database) — veja [`apps/chess/docs/ASSETS.md`](./apps/chess/docs/ASSETS.md).
+- Política de Privacidade: [`PRIVACY.md`](./PRIVACY.md).
 - O ZeChess é um projeto open-source independente de hobby e não tem afiliação, endosso ou patrocínio da Zepp Health nem do Lichess.

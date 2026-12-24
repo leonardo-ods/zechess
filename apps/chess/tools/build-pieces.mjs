@@ -55,6 +55,7 @@ const PIECE_CODES = [
 
 const CANONICAL_PIECE_SIZE = TARGET_SPECS[0].squareSize
 const ICON_SIZE = 124
+const STORE_ICON_SIZE = 240
 
 const PALETTES = {
   w: {
@@ -212,6 +213,12 @@ async function main() {
 
   const iconSvg = buildAppIconSvg()
   const iconPng = renderSvgToPng(iconSvg, ICON_SIZE, true)
+  const storeIconPng = renderSvgToPng(iconSvg, STORE_ICON_SIZE, true)
+  const storeIconPath = path.join(APP_ROOT, 'assets', 'store-icon-240.png')
+  fs.writeFileSync(storeIconPath, storeIconPng)
+  console.log(
+    `Store icon assets/store-icon-240.png: ${STORE_ICON_SIZE}x${STORE_ICON_SIZE} (${storeIconPng.length} B)`
+  )
 
   // Write canonical 38x38 PNGs
   let canonicalBytes = 0
