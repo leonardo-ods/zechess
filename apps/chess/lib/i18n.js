@@ -19,7 +19,7 @@ export const TRANSLATIONS = {
     'home.bandsHeading': 'RATING BANDS',
     'home.bandRow': 'Rating {band} · {solved}/{count}',
     'home.bandRowDone': 'Rating {band} · {solved}/{count} OK',
-    'home.footer': 'zELO64 · Chess · {version} offline',
+    'home.footer': 'zELO64 {version} · leooliv.com.br',
 
     // Home Hub & Puzzles submenu
     'hub.puzzlesBtn': 'Puzzles · {solved}/{total}',
@@ -119,7 +119,7 @@ export const TRANSLATIONS = {
     'home.bandsHeading': 'FAIXAS DE RATING',
     'home.bandRow': 'Rating {band} · {solved}/{count}',
     'home.bandRowDone': 'Rating {band} · {solved}/{count} OK',
-    'home.footer': 'zELO64 · Chess · {version} offline',
+    'home.footer': 'zELO64 {version} · leooliv.com.br',
 
     // Home Hub & Puzzles submenu
     'hub.puzzlesBtn': 'Puzzles · {solved}/{total}',

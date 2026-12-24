@@ -107,14 +107,14 @@ test('t() resolves en/pt strings, interpolates placeholders, and falls back to e
   // Missing key returns key itself without throwing
   assert.equal(t('pt', 'nonexistent.key'), 'nonexistent.key')
 
-  // Footer version interpolation
+  // Footer version & branding interpolation
   assert.equal(
-    t('en', 'home.footer', { version: 'v1.5' }),
-    'zELO64 · Chess · v1.5 offline'
+    t('en', 'home.footer', { version: 'v1.6' }),
+    'zELO64 v1.6 · leooliv.com.br'
   )
   assert.equal(
-    t('pt', 'home.footer', { version: 'v1.5' }),
-    'zELO64 · Chess · v1.5 offline'
+    t('pt', 'home.footer', { version: 'v1.6' }),
+    'zELO64 v1.6 · leooliv.com.br'
   )
 })
 
