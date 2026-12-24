@@ -1,6 +1,6 @@
 {
   "name": "zechess",
-  "version": "1.6.1",
+  "version": "2.0.0",
   "license": "MIT",
   "private": true,
   "description": "ZeChess: offline-first chess miniapp for Amazfit smartwatches (Zepp OS 3.5+ / API 3.6+)",
