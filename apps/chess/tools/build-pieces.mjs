@@ -182,7 +182,7 @@ function renderSvgToPng(svgContent, width, useFont = false) {
   return rendered.asPng()
 }
 
-function buildAppIconSvg() {
+function buildAppIconSvg(circular = false) {
   const squares = []
   for (let row = 0; row < 8; row++) {
     for (let col = 0; col < 8; col++) {
@@ -191,9 +191,13 @@ function buildAppIconSvg() {
     }
   }
 
+  const clipShape = circular
+    ? '<circle cx="50" cy="50" r="50"/>'
+    : '<rect x="0" y="0" width="100" height="100" rx="22" ry="22"/>'
+
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
   <defs>
-    <clipPath id="r"><rect x="0" y="0" width="100" height="100" rx="22" ry="22"/></clipPath>
+    <clipPath id="r">${clipShape}</clipPath>
   </defs>
   <g clip-path="url(#r)">
     ${squares.join('\n    ')}
@@ -211,9 +215,10 @@ async function main() {
     svgsByCode[code] = buildPieceSvg(code)
   }
 
-  const iconSvg = buildAppIconSvg()
+  const iconSvg = buildAppIconSvg(false)
+  const storeIconSvg = buildAppIconSvg(true)
   const iconPng = renderSvgToPng(iconSvg, ICON_SIZE, true)
-  const storeIconPng = renderSvgToPng(iconSvg, STORE_ICON_SIZE, true)
+  const storeIconPng = renderSvgToPng(storeIconSvg, STORE_ICON_SIZE, true)
   const storeIconPath = path.join(APP_ROOT, 'assets', 'store-icon-240.png')
   fs.writeFileSync(storeIconPath, storeIconPng)
   console.log(
