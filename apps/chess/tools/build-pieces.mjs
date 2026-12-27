@@ -6,7 +6,9 @@
  *   - assets/pieces/           (canonical 38x38 baseline)
  *   - assets/square-390/pieces/ (38x38 for 390x450 square watches)
  *   - assets/square-432/pieces/ (45x45 for 432x514 square watches)
- * and generates the 124x124 ZeChess miniapp icon (icon.png) for every target.
+ * and generates the circular ZeChess icons:
+ *   - assets/square-{390,432}/icon.png (248x248: 240x240 inner circle + 4px transparent safe area)
+ *   - assets/store-icon-240.png        (240x240: circular, transparent outside, no extra margin)
  *
  * Zero external downloads, zero third-party asset dependencies.
  *
@@ -54,7 +56,8 @@ const PIECE_CODES = [
 ]
 
 const CANONICAL_PIECE_SIZE = TARGET_SPECS[0].squareSize
-const ICON_SIZE = 124
+const ICON_SIZE = 248
+const ICON_SAFE_MARGIN = 4
 const STORE_ICON_SIZE = 240
 
 const PALETTES = {
@@ -182,7 +185,12 @@ function renderSvgToPng(svgContent, width, useFont = false) {
   return rendered.asPng()
 }
 
-function buildAppIconSvg(circular = false) {
+function buildAppIconSvg(size, margin = 0) {
+  const innerSize = size - margin * 2
+  const scale = innerSize / 100
+  const center = size / 2
+  const radius = innerSize / 2
+
   const squares = []
   for (let row = 0; row < 8; row++) {
     for (let col = 0; col < 8; col++) {
@@ -191,18 +199,16 @@ function buildAppIconSvg(circular = false) {
     }
   }
 
-  const clipShape = circular
-    ? '<circle cx="50" cy="50" r="50"/>'
-    : '<rect x="0" y="0" width="100" height="100" rx="22" ry="22"/>'
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">
   <defs>
-    <clipPath id="r">${clipShape}</clipPath>
+    <clipPath id="r"><circle cx="${center}" cy="${center}" r="${radius}"/></clipPath>
   </defs>
   <g clip-path="url(#r)">
-    ${squares.join('\n    ')}
-    <rect x="5" y="37" width="90" height="26" rx="13" fill="#161512"/>
-    <text x="50" y="55.5" font-family="DejaVu Sans, Arial, sans-serif" font-weight="bold" font-size="15.5" fill="#f0ece4" text-anchor="middle">ZeChess</text>
+    <g transform="translate(${margin}, ${margin}) scale(${scale})">
+      ${squares.join('\n      ')}
+      <rect x="5" y="37" width="90" height="26" rx="13" fill="#161512"/>
+      <text x="50" y="55.5" font-family="DejaVu Sans, Arial, sans-serif" font-weight="bold" font-size="15.5" fill="#f0ece4" text-anchor="middle">ZeChess</text>
+    </g>
   </g>
 </svg>`
 }
@@ -215,8 +221,8 @@ async function main() {
     svgsByCode[code] = buildPieceSvg(code)
   }
 
-  const iconSvg = buildAppIconSvg(false)
-  const storeIconSvg = buildAppIconSvg(true)
+  const iconSvg = buildAppIconSvg(ICON_SIZE, ICON_SAFE_MARGIN)
+  const storeIconSvg = buildAppIconSvg(STORE_ICON_SIZE, 0)
   const iconPng = renderSvgToPng(iconSvg, ICON_SIZE, true)
   const storeIconPng = renderSvgToPng(storeIconSvg, STORE_ICON_SIZE, true)
   const storeIconPath = path.join(APP_ROOT, 'assets', 'store-icon-240.png')
@@ -250,7 +256,7 @@ async function main() {
     }
     fs.writeFileSync(outIcon, iconPng)
     console.log(
-      `Target assets/${spec.name}/: ${PIECE_CODES.length} PNGs @ ${spec.squareSize}x${spec.squareSize} (${(targetBytes / 1024).toFixed(1)} KB) + icon.png (${iconPng.length} B)`
+      `Target assets/${spec.name}/: ${PIECE_CODES.length} PNGs @ ${spec.squareSize}x${spec.squareSize} (${(targetBytes / 1024).toFixed(1)} KB) + icon.png ${ICON_SIZE}x${ICON_SIZE} (${iconPng.length} B)`
     )
   }
 }

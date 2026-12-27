@@ -124,3 +124,16 @@ test('getThemeLabel resolves localized themes and falls back safely', () => {
   assert.equal(getThemeLabel('xx', 'mateIn2'), 'Mate in 2')
   assert.equal(getThemeLabel('en', 'unknownThemeTag'), '')
 })
+
+test('refresh buttons omit unsupported ↻ glyph', () => {
+  assert.equal(t('en', 'game.refreshBtn'), 'Sync')
+  assert.equal(t('en', 'lichess.refreshBtn'), 'Sync')
+  assert.equal(t('pt', 'game.refreshBtn'), 'Atual.')
+  assert.equal(t('pt', 'lichess.refreshBtn'), 'Atual.')
+
+  for (const lang of SUPPORTED_LANGS) {
+    for (const [key, val] of Object.entries(TRANSLATIONS[lang])) {
+      assert.equal(val.includes('\u21bb'), false, `${lang}.${key} must not contain ↻`)
+    }
+  }
+})
