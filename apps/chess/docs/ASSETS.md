@@ -8,7 +8,8 @@ Summary of all non-code assets bundled in `apps/chess/`.
   - `assets/pieces/{w,b}{P,N,B,R,Q,K}.png` (canonical `38×38` RGBA PNGs)
   - `assets/square-390/pieces/*.png` (`38×38` native target assets)
   - `assets/square-432/pieces/*.png` (`45×45` native target assets)
-  - `assets/square-390/icon.png` and `assets/square-432/icon.png` (`124×124` app icon)
+  - `assets/square-390/icon.png` and `assets/square-432/icon.png` (`248×248` circular app icon: `240×240` inner circle + `4px` transparent safe area on all sides, per Zepp OS icon guidelines)
+  - `assets/store-icon-240.png` (`240×240` circular store icon, transparent outside the circle, no extra margin)
 - **Source:** Generated procedurally as SVGs in [`tools/build-pieces.mjs`](../tools/build-pieces.mjs) and rasterized locally with `@resvg/resvg-js`. No third-party image files are used.
 - **License:** **MIT** (see [`LICENSE`](../../../LICENSE)).
 

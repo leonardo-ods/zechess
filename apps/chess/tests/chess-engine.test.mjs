@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
+import zlib from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import {
   ChessEngine,
@@ -219,6 +220,128 @@ test(`Static PIECE_IMAGE_BY_OFFSET table maps all 12 pieces to existing native p
   }
   for (const target of targetExpectations) {
     assert.ok(fs.existsSync(path.join(APP_ROOT, 'assets', target.dir, 'icon.png')))
+  }
+})
+
+function paethPredictor(a, b, c) {
+  const p = a + b - c
+  const pa = Math.abs(p - a)
+  const pb = Math.abs(p - b)
+  const pc = Math.abs(p - c)
+  if (pa <= pb && pa <= pc) return a
+  if (pb <= pc) return b
+  return c
+}
+
+function decodeRgbaPng(buf) {
+  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
+  assert.ok(buf.subarray(0, 8).equals(sig), 'Invalid PNG signature')
+
+  let offset = 8
+  let width = 0
+  let height = 0
+  let bitDepth = 0
+  let colorType = 0
+  const idatChunks = []
+
+  while (offset < buf.length) {
+    const length = buf.readUInt32BE(offset)
+    const type = buf.subarray(offset + 4, offset + 8).toString('ascii')
+    const data = buf.subarray(offset + 8, offset + 8 + length)
+    offset += 12 + length
+
+    if (type === 'IHDR') {
+      width = data.readUInt32BE(0)
+      height = data.readUInt32BE(4)
+      bitDepth = data[8]
+      colorType = data[9]
+    } else if (type === 'IDAT') {
+      idatChunks.push(data)
+    } else if (type === 'IEND') {
+      break
+    }
+  }
+
+  assert.equal(bitDepth, 8, 'Expected 8-bit PNG')
+  assert.equal(colorType, 6, 'Expected RGBA PNG (colorType=6)')
+
+  const bpp = 4
+  const stride = width * bpp
+  const raw = zlib.inflateSync(Buffer.concat(idatChunks))
+  assert.equal(raw.length, height * (1 + stride), 'Unexpected inflated PNG size')
+
+  const pixels = Buffer.alloc(height * stride)
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (1 + stride)]
+    const srcStart = y * (1 + stride) + 1
+    const dstStart = y * stride
+    for (let x = 0; x < stride; x++) {
+      const val = raw[srcStart + x]
+      const a = x >= bpp ? pixels[dstStart + x - bpp] : 0
+      const b = y > 0 ? pixels[dstStart - stride + x] : 0
+      const c = x >= bpp && y > 0 ? pixels[dstStart - stride + x - bpp] : 0
+      let recon = val
+      if (filter === 1) recon = (val + a) & 0xff
+      else if (filter === 2) recon = (val + b) & 0xff
+      else if (filter === 3) recon = (val + ((a + b) >> 1)) & 0xff
+      else if (filter === 4) recon = (val + paethPredictor(a, b, c)) & 0xff
+      else if (filter !== 0) throw new Error(`Unsupported PNG filter: ${filter}`)
+      pixels[dstStart + x] = recon
+    }
+  }
+
+  return { width, height, bitDepth, colorType, pixels }
+}
+
+test('App icons match Zepp circular specs (248px w/ 4px safe area, 240px store icon)', () => {
+  const icon390Buf = fs.readFileSync(path.join(APP_ROOT, 'assets', 'square-390', 'icon.png'))
+  const icon432Buf = fs.readFileSync(path.join(APP_ROOT, 'assets', 'square-432', 'icon.png'))
+  const storeBuf = fs.readFileSync(path.join(APP_ROOT, 'assets', 'store-icon-240.png'))
+
+  assert.ok(icon390Buf.equals(icon432Buf), 'square-390 and square-432 icon.png must be identical')
+
+  const icon = decodeRgbaPng(icon390Buf)
+  const store = decodeRgbaPng(storeBuf)
+
+  assert.equal(icon.width, 248)
+  assert.equal(icon.height, 248)
+  assert.equal(store.width, 240)
+  assert.equal(store.height, 240)
+
+  const alphaAt = (img, x, y) => img.pixels[(y * img.width + x) * 4 + 3]
+
+  // Outer 4px safe area on packaged icon.png must be completely transparent
+  for (let y = 0; y < 248; y++) {
+    for (let x = 0; x < 248; x++) {
+      if (x < 4 || x >= 244 || y < 4 || y >= 244) {
+        assert.equal(alphaAt(icon, x, y), 0, `Safe area pixel (${x},${y}) must be transparent`)
+      }
+    }
+  }
+
+  // Corners inside the 240x240 bounding box but outside the circle must be transparent
+  for (const [x, y] of [[10, 10], [237, 10], [10, 237], [237, 237]]) {
+    assert.equal(alphaAt(icon, x, y), 0, `icon.png outer corner (${x},${y}) must be transparent`)
+  }
+  for (const [x, y] of [[124, 124], [124, 5], [124, 242], [5, 124], [242, 124]]) {
+    assert.equal(alphaAt(icon, x, y), 255, `icon.png interior (${x},${y}) must be opaque`)
+  }
+
+  // Store icon must be circular 240x240 with transparent corners and opaque interior
+  for (const [x, y] of [[0, 0], [239, 0], [0, 239], [239, 239]]) {
+    assert.equal(alphaAt(store, x, y), 0, `store-icon corner (${x},${y}) must be transparent`)
+  }
+  for (const [x, y] of [[120, 120], [120, 1], [120, 238], [1, 120], [238, 120]]) {
+    assert.equal(alphaAt(store, x, y), 255, `store-icon interior (${x},${y}) must be opaque`)
+  }
+
+  // Inner 240x240 region of icon.png must match store-icon-240.png pixel-for-pixel
+  for (let y = 0; y < 240; y++) {
+    const iconRowStart = ((y + 4) * 248 + 4) * 4
+    const storeRowStart = y * 240 * 4
+    const iconRow = icon.pixels.subarray(iconRowStart, iconRowStart + 240 * 4)
+    const storeRow = store.pixels.subarray(storeRowStart, storeRowStart + 240 * 4)
+    assert.ok(iconRow.equals(storeRow), `Row ${y} mismatch between icon.png inner 240x240 and store-icon-240.png`)
   }
 })
 
